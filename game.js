@@ -2899,7 +2899,7 @@ function wSn(n){if(!/^[\x20-\u024f]+$/.test(n)||n.length<12)return n;const a=n.s
 let geo={};
 const FIGSZ={w:0,h:0,ok:0};try{new ResizeObserver(()=>{FIGSZ.w=fig.clientWidth;FIGSZ.h=fig.clientHeight;FIGSZ.ok=1}).observe(fig)}catch(e){}
 function layout(){
- const ok=FIGSZ.ok&&FIGSZ.w>0&&FIGSZ.h>0,W=ok?FIGSZ.w:fig.clientWidth,H=ok?FIGSZ.h:fig.clientHeight,dpr=Math.min(QUAL.cap[QUAL.i],window.devicePixelRatio||1);
+ const ok=FIGSZ.ok&&FIGSZ.w>0&&FIGSZ.h>0,W=(ok?FIGSZ.w:fig.clientWidth)||320,H=(ok?FIGSZ.h:fig.clientHeight)||180,dpr=Math.min(QUAL.cap[QUAL.i],window.devicePixelRatio||1);
  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
  ctx.setTransform(dpr,0,0,dpr,0,0);geo={W,H};
  const pv=!!(G&&!userBat()&&G.view==='plate'),cam=pv?camPitchV(W,H):camPlate(W,H),a=pj(cam,-.708,0,1.6),b=pj(cam,.708,0,3.5);
@@ -5008,10 +5008,10 @@ $('start').addEventListener('click',()=>quickGo());
 /* ================= 經營模式 ================= */
 const KEY='baodao-franchise-v1';
 function save(){if(F&&F.off)slimSM(F.off.sm);if(F)F.savedAt=Date.now();if(F&&F.w){wSave();return}if(F&&F.cr){saveCareer();crCloudQ();return}try{localStorage.setItem(KEY,JSON.stringify(F));window.__saveErr=null}catch(e){window.__saveErr=1}cloudQueue()}
-/* ===== 雲端存檔：存在你的 Claude 帳號底下（只有你看得到），換手機或清掉瀏覽器資料也不會不見 =====
+/* ===== 雲端存檔：存在雲端代碼底下，換手機或清掉瀏覽器資料也不會不見 =====
    存檔先 gzip 壓縮再切成數段存；存完最後寫 meta（時間、球隊、球季），讀的時候照 meta 的段數拼回去 */
 const CLOUD={km:[null,null,null],kq:{},st:'init',db:null,uid:null,meta:null,t:null,busy:0,last:0,err:''};
-async function cloudInit(){try{if(!window.claude||!claude.use){CLOUD.st='off';return}const db=await claude.use('db'),us=await claude.use('user');if(!db||!us){CLOUD.st='off';return}
+async function cloudInit(){try{const C=window.BDCLOUD?await window.BDCLOUD.open():null;if(!C){CLOUD.st='off';return}const db=C.db,us=C.user;if(!db||!us){CLOUD.st='off';return}
   CLOUD.db=db;CLOUD.uid=await us.id();if(!CLOUD.uid){CLOUD.st='off';return}CLOUD.st='ok';const m=await db.doc(cPath('meta')).get();CLOUD.meta=m.exists?m.data():null;wCloudMeta();for(let i=0;i<3;i++)try{const k=await db.doc(kPath('meta',i)).get(),d=k.exists?k.data():null;CLOUD.km[i]=d&&!d.del?d:null}catch(e){}cloudUI()}catch(e){CLOUD.st='err';CLOUD.err=String(e&&e.message||e).slice(0,80)}}
 const cPath=k=>'data/users/'+CLOUD.uid+'/'+k;
 async function gz(str,dir){if(typeof CompressionStream==='undefined')return null;const S=dir?new CompressionStream('gzip'):new DecompressionStream('gzip');
@@ -5072,7 +5072,7 @@ async function expRead(t){t=String(t||'').replace(/[\u200b-\u200d\u2060\ufeff]/g
  try{if(z>=0){R=b64Loose(t,z);js=new TextDecoder().decode(gunzip(R.u))}else if(y>=0){R=b64Loose(t,y);js=new TextDecoder().decode(R.u)}else if(q>=0&&q<5)js=t.slice(q);else throw Error('nohead')}
  catch(e){const c=String(e&&e.message||e),d=`（代號 ${c.slice(0,40)}／${n}／${R?R.odd:'-'}／${h.slice(0,8)}／${t.slice(-6)}）`;throw Error((c==='cut'?`存檔不完整（只收到 ${kb} KB），後面被截掉了。`:c==='nohead'?`看不懂這份內容（${kb} KB），開頭不是存檔代碼。`:`代碼中間有字被改掉或漏掉（${kb} KB）。`)+''+d)}
  let o;try{o=JSON.parse(js)}catch(e){throw Error(`存檔不完整（只收到 ${kb} KB），請改用「選存檔檔案」。`)}if(!o||!o.teams||!o.fin)throw Error('這不是寶島職棒的存檔。');return o}
-/* 短碼：把存檔快照放在你自己的雲端，用像 2103-K7QF 這樣的短碼叫回來（只有同一個 Claude 帳號讀得到，留最近 10 份） */
+/* 短碼：把存檔快照放在你自己的雲端，用像 2103-K7QF 這樣的短碼叫回來（只有同一組雲端代碼讀得到，留最近 10 份） */
 const SNRE=/^\s*(\d{4})\s*[-－—–_ ]?\s*([A-Za-z0-9]{4})\s*$/;
 async function snapList(){if(CLOUD.st!=='ok')return[];const d=await CLOUD.db.doc(cPath('snaps')).get();return d.exists?(d.data().L||[]).map(x=>Object.assign({},x)):[]}
 async function snapMake(){if(CLOUD.st!=='ok')throw Error('雲端存檔沒有連上，請改用下載檔案。');const y=F.year,r=recAll(F.me),me=F.teams[F.me].n,z=await gz(JSON.stringify(F),1);if(!z)throw Error('這台裝置不能壓縮存檔，請改用下載檔案。');const data=b64(z),N=180000,n=Math.ceil(data.length/N),AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -5080,7 +5080,7 @@ async function snapMake(){if(CLOUD.st!=='ok')throw Error('雲端存檔沒有連�
  for(let i=0;i<n;i++)await CLOUD.db.doc(cPath('s_'+c+'_'+i)).set({d:data.slice(i*N,(i+1)*N)});
  L.unshift({c,n,ts:Date.now(),t:me,r:`${r.w}勝${r.l}敗`,y});const old=L.splice(10);await CLOUD.db.doc(cPath('snaps')).set({L});
  for(const o of old)for(let i=0;i<o.n;i++)try{await CLOUD.db.doc(cPath('s_'+o.c+'_'+i)).delete()}catch(e){}return c}
-async function snapRead(c){if(CLOUD.st!=='ok')throw Error('雲端存檔沒有連上，短碼現在不能用。請稍後再試，或改用存檔檔案。');const x=(await snapList()).find(q=>q.c===c);if(!x)throw Error(`找不到短碼 ${c}。短碼只能在同一個 Claude 帳號使用，而且只保留最近 10 份。`);
+async function snapRead(c){if(CLOUD.st!=='ok')throw Error('雲端存檔沒有連上，短碼現在不能用。請稍後再試，或改用存檔檔案。');const x=(await snapList()).find(q=>q.c===c);if(!x)throw Error(`找不到短碼 ${c}。短碼只能在用同一組雲端代碼的裝置使用，而且只保留最近 10 份。`);
  let d='';for(let i=0;i<x.n;i++){const g=await CLOUD.db.doc(cPath('s_'+c+'_'+i)).get();if(!g.exists)throw Error('雲端上的這份存檔不完整');d+=g.data().d}return expRead('BD1:'+d)}
 function snapGo(){const box=h=>{const b=$('snBox');if(b)b.innerHTML=h};box('<p class="sub">上傳中…</p>');
  snapMake().then(c=>box(`<p style="font-size:34px;font-weight:800;text-align:center;letter-spacing:2px;margin:6px 0;user-select:text;-webkit-user-select:text">${c}</p><button class="go" data-act="snapCopy" data-c="${c}">複製短碼</button>`)).catch(e=>box(`<p class="err">${esc(String(e&&e.message||e))}</p><button class="btn" style="width:100%" data-act="snapMake">再試一次</button>`))}
@@ -5091,7 +5091,7 @@ let EXPO=null,CRIN=null;
 function crExpOpen(i){if(F&&F.cr&&(i==null||i===CRS)){expOpen(F);return}const o=loadCareer(i);if(!o){sheet('<h2>讀不到生涯存檔</h2><button class="btn" style="width:100%" data-act="close">關閉</button>');return}expOpen(o)}
 async function expOpen(o){EXPO=o||null;const cr=!!(o&&o.cr);sheet('<h2>匯出存檔</h2><p class="sub">準備中…</p>');const code=await expCode(o);EXP=code;
  const dl=!!(await dlsGet());if($('sheet').hidden)return;
- sheet(`<h2>${cr?'匯出生涯存檔':'匯出存檔'}</h2><p class="sub">${cr?esc(crPOf(o).name)+'・'+o.year+' 年。':''}之後用「匯入存檔」就能接著玩。</p>${CLOUD.st==='ok'&&!cr?`<div id="snBox"><button class="go" data-act="snapMake">🔑 產生短碼（只有 9 個字）</button></div><p class="tip">存檔放在你自己的雲端，用短碼叫回來。只有你的 Claude 帳號能用，保留最近 10 份。</p>`:''}<p class="tip" style="margin-top:12px">完整備份（${Math.max(1,Math.round(code.length/1024))} KB），可以給別人：</p>${dl?`<button class="${CLOUD.st==='ok'&&!cr?'btn':'go'}" style="width:100%" data-act="expSave">⬇️ 下載「${expName()}」</button><p id="dlMsg" class="ok" hidden></p><p class="tip" style="margin-top:12px">或是複製代碼：</p>`:''}<textarea id="exp" readonly>${code}</textarea><button class="${dl?'btn':'go'}" style="width:100%" data-act="copy">複製代碼</button><p id="cpMsg" class="ok" hidden>已複製</p><button class="btn" style="width:100%;margin-top:8px" data-act="close">關閉</button>`)}
+ sheet(`<h2>${cr?'匯出生涯存檔':'匯出存檔'}</h2><p class="sub">${cr?esc(crPOf(o).name)+'・'+o.year+' 年。':''}之後用「匯入存檔」就能接著玩。</p>${CLOUD.st==='ok'&&!cr?`<div id="snBox"><button class="go" data-act="snapMake">🔑 產生短碼（只有 9 個字）</button></div><p class="tip">存檔放在你自己的雲端，用短碼叫回來。用同一組雲端代碼的裝置都能用，保留最近 10 份。</p>`:''}<p class="tip" style="margin-top:12px">完整備份（${Math.max(1,Math.round(code.length/1024))} KB），可以給別人：</p>${dl?`<button class="${CLOUD.st==='ok'&&!cr?'btn':'go'}" style="width:100%" data-act="expSave">⬇️ 下載「${expName()}」</button><p id="dlMsg" class="ok" hidden></p><p class="tip" style="margin-top:12px">或是複製代碼：</p>`:''}<textarea id="exp" readonly>${code}</textarea><button class="${dl?'btn':'go'}" style="width:100%" data-act="copy">複製代碼</button><p id="cpMsg" class="ok" hidden>已複製</p><button class="btn" style="width:100%;margin-top:8px" data-act="close">關閉</button>`)}
 function expSave(){if(!DLS||!EXP)return;const say=t=>{const e=$('dlMsg');if(e){e.textContent=t;e.hidden=false}};DLS.save({filename:expName(),data:EXP}).then(()=>say('已交給手機儲存'),e=>say(e&&e.code==='declined'?'已取消':e&&e.code==='rate_limited'?'請稍等一下再按一次':'這裡沒辦法下載，請改用複製代碼'))}
 /* 匯入生涯：有空位就放空位；同一位球員或三個位置都滿了，讓玩家自己選要取代哪一個 */
 function crImp(o){const p=crPOf(o),L=[0,1,2].map(crInfOf),same=L.findIndex(x=>x&&x.n===p.name&&(!x.L||x.L.fs===p.fs)),free=L.findIndex(x=>!x);CRIN=o;if(same<0&&free>=0){crImpTo(free);return}
@@ -6384,7 +6384,7 @@ function act(a,d){
   case'export':expOpen();return;
   case'expSave':expSave();return;
   case'copy':{const tx=$('exp');tx.select();try{navigator.clipboard.writeText(tx.value).then(()=>$('cpMsg').hidden=false,()=>{$('cpMsg').textContent='請手動長按選取複製';$('cpMsg').hidden=false})}catch(e){$('cpMsg').textContent='請手動長按選取複製';$('cpMsg').hidden=false}return}
-  case'import':sheet(`<h2>匯入存檔</h2><p class="sub">選之前下載的存檔檔案，或貼上存檔代碼。經營模式會取代目前的進度；生涯存檔會放到空的位置。</p><div id="snList"></div><label class="btn" style="display:flex;align-items:center;justify-content:center;position:relative;min-height:48px;margin-bottom:8px">📂 選存檔檔案<input type="file" id="impF" accept=".txt,.json,text/plain" style="position:absolute;inset:0;opacity:0;width:100%"></label><textarea id="imp" placeholder="貼上整串代碼"></textarea><p id="impErr" class="err" hidden>讀不到存檔，請確認檔案或代碼是完整的</p><button class="go" data-act="importOK">載入</button><button class="btn" style="width:100%;margin-top:8px" data-act="close">取消</button>`);snapUI();return;
+  case'import':sheet(`<h2>匯入存檔</h2><p class="sub">選之前下載的存檔檔案，或輸入短碼、貼上存檔代碼。經營模式會取代目前的進度；生涯存檔會放到空的位置。</p><div id="snList"></div><label class="btn" style="display:flex;align-items:center;justify-content:center;position:relative;min-height:48px;margin-bottom:8px">📂 選存檔檔案<input type="file" id="impF" accept=".txt,.json,text/plain" style="position:absolute;inset:0;opacity:0;width:100%"></label><textarea id="imp" placeholder="輸入短碼（例如 2103-K7QF），或貼上整串代碼"></textarea><p id="impErr" class="err" hidden>讀不到存檔，請確認檔案或代碼是完整的</p><button class="go" data-act="importOK">載入</button><button class="btn" style="width:100%;margin-top:8px" data-act="close">取消</button>`);snapUI();return;
   case'snapMake':snapGo();return;
   case'snapCopy':{const b=document.querySelector('[data-act=snapCopy]'),no=()=>{if(b)b.textContent='請長按上面的短碼複製'};try{navigator.clipboard.writeText(d.c).then(()=>{if(b)b.textContent='已複製 ✓'},no)}catch(e){no()}return}
   case'snapLoad':$('imp').value=d.c;impGo(d.c);return;
@@ -6395,7 +6395,15 @@ function act(a,d){
   case'delOK':try{localStorage.removeItem(KEY)}catch(e){}F=null;showTitle();return;
   default:return}
  save();renderHub()}
-heroGo();setTimeout(()=>{cloudInit().then(()=>{if(CLOUD.st==='ok'&&F&&(!CLOUD.meta||(F.savedAt||0)>CLOUD.meta.ts))cloudQueue();if(CLOUD.st==='ok'&&F&&F.cr&&(!CLOUD.km[CRS]||(F.savedAt||0)>CLOUD.km[CRS].ts))crCloudQ();cloudUI()})},300);
+/* 網頁版：雲端存檔和遊戲之間的接點 */
+const bdT=()=>!$('home').hidden;
+async function bdPushAll(){if(CLOUD.st!=='ok'||!bdT()||bdPushAll.on)return;clearTimeout(CLOUD.t);const L=[],F0=F,a=loadSave();if(a&&(!CLOUD.meta||(a.savedAt||0)>CLOUD.meta.ts))L.push(async()=>{F=a;try{await cloudSave()}finally{F=F0}});
+ let w=null,wm=null;try{const m=await CLOUD.db.doc(wcP('meta')).get();wm=m.exists?m.data():null}catch(e){return}{const i=wInfoL();if(i&&(!wm||(i.ts||0)>wm.ts))try{w=await wLoad()}catch(e){}}if(w&&(!wm||(w.savedAt||0)>wm.ts))L.push(async()=>{const z=await gz(JSON.stringify(w),1);if(z){WS.meta=wm;WS.q={data:b64(z),o:w};await wCloudSave();clearTimeout(WS.ct)}});
+ for(let i=0;i<3;i++){const I=crInfOf(i);if(!I||(I.ts&&CLOUD.km[i]&&I.ts<=CLOUD.km[i].ts))continue;const o=loadCareer(i);if(o&&(!CLOUD.km[i]||(o.savedAt||0)>CLOUD.km[i].ts))L.push(async()=>{CLOUD.kq={[i]:o};await crCloudSave();clearTimeout(CLOUD.kt);CLOUD.kq={}})}
+ if(!L.length||!bdT())return;bdPushAll.on=1;const v=document.createElement('div');v.className='ov webbak webbusy';v.innerHTML='<div class="ocard"><h2>☁️ 正在把進度存到雲端</h2><p class="sub">請稍等一下…</p></div>';document.body.append(v);
+ try{for(const f of L)await Promise.race([f(),new Promise(r=>setTimeout(r,60000))])}finally{v.remove();bdPushAll.on=0;F=F0;cloudUI();wTitle();crTitle()}}
+window.BDGAME={state:()=>CLOUD.st,live:()=>!!(G&&!G.over),path:()=>!F||bdT()?'':F.w?'w_meta':F.cr?'k'+(CRS||'')+'_meta':'meta',init:()=>cloudInit().then(()=>{cloudUI();if(bdT())return bdPushAll();window.BDGAME.retry()}),retry:()=>{if(!F||bdT()){bdPushAll();return}if(CLOUD.st!=='ok')return;if(F.w)wSave(1);else if(F.cr){CLOUD.kq[CRS]=F;crCloudSave()}else cloudSave()}};
+heroGo();setTimeout(()=>{cloudInit().then(()=>{if(bdT())setTimeout(bdPushAll,50);if(CLOUD.st==='ok'&&F&&(!CLOUD.meta||(F.savedAt||0)>CLOUD.meta.ts))cloudQueue();if(CLOUD.st==='ok'&&F&&F.cr&&(!CLOUD.km[CRS]||(F.savedAt||0)>CLOUD.km[CRS].ts))crCloudQ();cloudUI()})},300);
 document.addEventListener('click',e=>{const cb=e.target.closest('[data-chal]');if(cb){chalAnswer(+cb.dataset.chal);return}if(e.target.closest('select'))return;const b=e.target.closest('[data-act]');if(!b)return;e.stopPropagation();act(b.dataset.act,b.dataset)});
 document.addEventListener('change',e=>{const pid=e.target.dataset&&e.target.dataset.pos;if(pid&&F){setPos(myT(),+pid,e.target.value);save();renderHub();return}const id=e.target.dataset&&e.target.dataset.role;if(!id||!F)return;const t=myT(),p=find(t,+id),v=e.target.value;if(!p)return;if(v==='CL')t.roster.forEach(q=>{if(q.role==='CL'&&q!==p)q.role='SU'});p.role=v;syncRoles(t);save();renderHub()});
 document.addEventListener('input',e=>{if(e.target.id==='price'&&F){F.fin.price=+e.target.value;$('pv').textContent=F.fin.price;save()}});

@@ -32,8 +32,8 @@ async function panel(){const cur=await pack(),L=names(cur),box=el('div',{classNa
  card.append(el('h2',{textContent:'全部備份'}),el('p',{className:'sub',textContent:L.length?`目前有：${L.join('、')}`:'這台裝置還沒有存檔'}),dl,pick,msg,yes,x);box.append(card);document.body.append(box)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#wbAll'))panel()});
 /* 提醒：存檔只在這台裝置 */
-const DAY=864e5;function tip(){const now=Date.now();if(now-(+get('bdWebTip')||0)<7*DAY||now-(+get('bdWebBak')||0)<14*DAY)return;const home=document.getElementById('home');if(!home||home.hidden)return;
- const x=el('button',{type:'button',textContent:'知道了'}),d=el('div',{className:'webtip'},el('p',{},el('b',{textContent:'存檔只存在這台裝置的瀏覽器裡'}),el('br'),IOS&&!HOME()?'Safari 可能會清掉超過 7 天沒開的網頁資料。建議按「分享 → 加入主畫面」再從主畫面開啟，並定期按「全部備份」。':'清除瀏覽資料或換裝置就會不見，建議定期按「全部備份」。'),x);x.onclick=()=>{set('bdWebTip',String(Date.now()));d.remove()};
+const DAY=864e5;function tip(){if(get('bdWebKey'))return;const now=Date.now();if(now-(+get('bdWebTip')||0)<7*DAY||now-(+get('bdWebBak')||0)<14*DAY)return;const home=document.getElementById('home');if(!home||home.hidden)return;
+ const x=el('button',{type:'button',textContent:'知道了'}),d=el('div',{className:'webtip'},el('p',{},el('b',{textContent:'存檔只存在這台裝置的瀏覽器裡'}),el('br'),IOS&&!HOME()?'Safari 可能會清掉超過 7 天沒開的網頁資料。建議按「分享 → 加入主畫面」再從主畫面開啟，再按「開啟雲端存檔」或定期「全部備份」。':'清除瀏覽資料或換裝置就會不見，建議開啟雲端存檔，或定期按「全部備份」。'),x);x.onclick=()=>{set('bdWebTip',String(Date.now()));d.remove()};
  home.querySelector('.ocard').append(d)}
 tip();
 })();
