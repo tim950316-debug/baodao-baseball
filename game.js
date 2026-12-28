@@ -31,7 +31,12 @@ const batAdj=p=>{const m=fmOf(p)*.8-Math.max(0,60-enOf(p))*.2+moodAdj(p);return{
 const INJ_B=[['腿後肌拉傷',6,22],['腳踝扭傷',3,12],['膝蓋挫傷',3,10],['腰部不適',3,12],['手腕挫傷',5,16],['側腹拉傷',10,30],['手指骨裂',20,45],['觸身球挫傷',2,7]],INJ_P=[['手肘發炎',8,30],['肩膀疲勞',7,25],['側腹拉傷',10,30],['手指水泡',3,10],['腰部不適',3,12],['前臂緊繃',5,18]];
 const blankS=()=>({g:0,pa:0,ab:0,h:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0,sb:0,cs:0});
 const blankP=()=>({g:0,gs:0,outs:0,h:0,hr:0,er:0,bb:0,k:0,w:0,l:0,sv:0,hld:0});
-const ROLE={SP:'先發',CL:'終結者',SU:'布局',RP:'中繼'};const roleN=p=>ROLE[p.role]||'中繼';
+const ROLE={SP:'先發',CL:'終結者',SU:'布局',RP:'中繼'};/* 主要在先發的人：先發一場抵 5 次後援；舊資料沒有先發場數就看平均局數 */
+const isStr=T=>{const g=T.g||0,gs=T.gs||0;return g>0&&(gs>0&&gs*5>=g-gs||(T.outs||0)/g>=9)};
+/* 生涯角色：看整個生涯的出賽，不看退休那一刻（老將最後幾年常被移到牛棚） */
+const carRole=T=>isStr(T)?'先發':(T.sv||0)>(T.hld||0)?'終結者':'中繼';
+/* 受傷或在二軍的先發暫時不在輪值裡，還是寫先發 */
+const roleN=p=>(p.role==='RP'||p.role==='SU')&&(p.lv===2||p.inj>0)&&p.ps&&p.ps.gs>0&&isStr(p.ps)?'先發':ROLE[p.role]||'中繼';
 /* 球速最高 170；過了 160 以後每多 1 公里越來越難 */
 const VMAX=170,velAdd=(v,g)=>{if(g<=0)return Math.max(125,v+g);while(g>0&&v<VMAX){const c=v>=166?3.5:v>=163?2.5:v>=160?1.7:1,u=Math.min(1,g/c);v+=u;g-=c*u}return Math.min(VMAX,v)};
 const velS=v=>clamp(40+(v-138)*3.2,25,99);
@@ -1917,7 +1922,7 @@ function relPts(T,gl){let v=((T.sv||0)/15+(T.hld||0)/12)/gl;const n=(T.g||0)-(T.
 /* 規則改寬後，已經退休的後援投手由資深委員會補選一次：當年只留下生涯合計，所以只看成績，滿 28 分就入選 */
 function hofVet(){if(!F||F.hofRe||!F.alum||!F.len)return;F.hofRe=1;const gl=(2*F.len)/120,L=[];F.hof=F.hof||[];
  F.alum.forEach(a=>{const T=a.t||{};if(!a.P||relShare(T)<.6||F.hof.some(x=>x.id===a.id))return;const sc=+(((T.w||0)/12+(T.k||0)/220)/gl+relPts(T,gl)).toFixed(1);if(sc>=28)L.push([sc,a])});
- L.sort((a,b)=>a[1].ry-b[1].ry).forEach(([sc,a])=>{F.hof.push({id:a.id,name:a.n,y:a.ry,age:0,P:true,pos:(a.t.sv||0)>=(a.t.hld||0)?'終結者':'中繼',team:a.tm,yrs:a.yrs||0,score:Math.max(HOF_BAR,sc),peak:null,f:a.f||0,hon:[],car:[],tot:{s:{},ps:{...a.t}},ntr:[],ntm:[],hist:[],legend:false,num:0,vet:F.year})});
+ L.sort((a,b)=>a[1].ry-b[1].ry).forEach(([sc,a])=>{F.hof.push({id:a.id,name:a.n,y:a.ry,age:0,P:true,pos:carRole(a.t),team:a.tm,yrs:a.yrs||0,score:Math.max(HOF_BAR,sc),peak:null,f:a.f||0,hon:[],car:[],tot:{s:{},ps:{...a.t}},ntr:[],ntm:[],hist:[],legend:false,num:0,vet:F.year})});
  if(L.length){F.hof.sort((a,b)=>b.y-a.y);try{news(`🏛️ 名人堂資深委員會補選 ${L.length} 位後援投手：${L.map(x=>x[1].n).join('、')}`)}catch(e){}}}
 function hofScore(p){const P=isP(p),T=careerTot(p,P),gl=(2*F.len)/120;let h=0;
  (p.hon||[]).forEach(x=>{h+=/(經典賽|12強|錦標賽) MVP/.test(x)?2:/明星賽 MVP|全壘打大賽|冠軍$/.test(x)?.5:/台灣大賽 MVP/.test(x)?2:/挑戰賽 MVP/.test(x)?1:/MVP/.test(x)?4:/最佳十人/.test(x)?1.2:/金手套/.test(x)?.8:/新人王/.test(x)?.5:/最佳終結者|最佳中繼/.test(x)?1.5:/救援王|中繼王/.test(x)?2:1});
@@ -1928,7 +1933,7 @@ function hofScore(p){const P=isP(p),T=careerTot(p,P),gl=(2*F.len)/120;let h=0;
 const HOF_BAR=30;
 function hofCheck(p,t){archive(p,t);if(p.lg)return;const sc=hofScore(p);if(sc<HOF_BAR)return;const T=careerTot(p,isP(p)),P=isP(p),cnt={};(p.car||[]).forEach(c=>cnt[c.t]=(cnt[c.t]||0)+1);
  const team=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||t.a;F.hof=F.hof||[];if(F.hof.some(x=>x.id===p.id))return;
- F.hof.unshift({id:p.id,name:p.name,y:F.year,age:p.age,P,pos:P?roleN(p):p.pos,team,yrs:(p.car||[]).length,score:sc,peak:peakOf(p),f:p.f,hon:(p.hon||[]).slice(),car:(p.car||[]).map(c=>({y:c.y,t:c.t,s:c.s,ps:c.ps})),tot:T,ntr:(p.ntr||[]).slice(),ntm:(p.ntm||[]).slice(),hist:(p.hist||[]).slice(),legend:!!(LEGEND[p.name]&&F.preset),num:p.num||0});
+ F.hof.unshift({id:p.id,name:p.name,y:F.year,age:p.age,P,pos:P?carRole(T.ps):p.pos,team,yrs:(p.car||[]).length,score:sc,peak:peakOf(p),f:p.f,hon:(p.hon||[]).slice(),car:(p.car||[]).map(c=>({y:c.y,t:c.t,s:c.s,ps:c.ps})),tot:T,ntr:(p.ntr||[]).slice(),ntm:(p.ntm||[]).slice(),hist:(p.hist||[]).slice(),legend:!!(LEGEND[p.name]&&F.preset),num:p.num||0});
  news(`🏛️ ${p.name}（${team}）退休後入選名人堂！`)}
 function decideRet(id,keep){const O=F.off,t=F.teams[F.me],p=find(t,id);O.ret=(O.ret||[]).filter(x=>x!==id);if(!p)return;
  if(keep==='fw'){p.farewell=F.year+1;news(`${p.name} 宣布 ${F.year+1} 球季結束後退休，展開引退之旅`);return}
@@ -2108,7 +2113,7 @@ function faStatFix(){if(!F||F.phase==='off')return;const same=(a,b)=>!!(a&&b)&&(
 /* 存檔重新載入後，到期名單和隊伍裡的成員會變成兩份資料，重新接回同一份；也清掉市場上重複的人 */
 function chLink(){const C=F.ch;if(!C||!C.sq)return;const me=C.sq[F.me],on=new Set(C.sq.flatMap(s=>s.m.map(m=>m.id)));if(!me)return;C.exp=(C.exp||[]).map(x=>me.m.find(m=>m.id===x.id)).filter(m=>m&&m.yrs<=0&&!(C.grad||[]).includes(m.id));
  if(F.phase==='off')me.m.forEach(m=>{if(m.yrs<=0&&!C.exp.includes(m)&&!(C.grad||[]).includes(m.id)){if(m.ask==null)m.ask=chSal(m);C.exp.push(m)}});C.fa=(C.fa||[]).filter(m=>!on.has(m.id))}
-function rebuildNames(){if(F&&F.teams){fixRefs();normAll();osFixAll();osTmAll();faStatFix();if(F.mg)F.mg=F.mg.filter(i=>i===F.me||F.clubs&&F.clubs[i]&&F.clubs[i].fin);chInit();eachClub(()=>{chLink();coInit();try{spFix()}catch(e){}try{facRefund()}catch(e){}});try{hofVet()}catch(e){}F.teams.forEach(t=>t.roster.forEach(p=>{if(p.cg)try{rhCamp(p)}catch(e){}}))}NAMES.clear();allPlayers().forEach(x=>NAMES.add(x.p.name));(F.fa||[]).forEach(p=>NAMES.add(p.name));(F.os||[]).forEach(p=>NAMES.add(p.name));(F.alum||[]).forEach(a=>NAMES.add(a.n));(F.hof||[]).forEach(x=>NAMES.add(x.name));if(F.mid)F.mid.pool.forEach(p=>NAMES.add(p.name))}
+function rebuildNames(){if(F&&F.teams){fixRefs();normAll();osFixAll();osTmAll();faStatFix();if(F.mg)F.mg=F.mg.filter(i=>i===F.me||F.clubs&&F.clubs[i]&&F.clubs[i].fin);chInit();eachClub(()=>{chLink();coInit();try{spFix()}catch(e){}try{facRefund()}catch(e){}});try{hofVet()}catch(e){}(F.hof||[]).forEach(h=>{if(h.P&&h.tot&&h.tot.ps&&h.tot.ps.g)h.pos=carRole(h.tot.ps)});eachClub(()=>(F.rn||[]).forEach(r=>{const h=(F.hof||[]).find(x=>x.id===r.id);if(h&&h.P)r.pos=h.pos}));F.teams.forEach(t=>t.roster.forEach(p=>{if(p.cg)try{rhCamp(p)}catch(e){}}))}NAMES.clear();allPlayers().forEach(x=>NAMES.add(x.p.name));(F.fa||[]).forEach(p=>NAMES.add(p.name));(F.os||[]).forEach(p=>NAMES.add(p.name));(F.alum||[]).forEach(a=>NAMES.add(a.n));(F.hof||[]).forEach(x=>NAMES.add(x.name));if(F.mid)F.mid.pool.forEach(p=>NAMES.add(p.name))}
 function fillMin(){const t=F.teams[F.me];let n=0;const cnt=()=>t.roster.filter(p=>!isP(p)).length;
  while(actOf(t).filter(p=>!isP(p)).length<10){const p=genPlayer('B',rnd(.25,.35),23+rint(7),0);p.sal=3;p.yrs=1;place(t,p);t.roster.push(p);n++;if(p.lv===2)break}
  while(actOf(t).filter(isP).length<10){const p=genPlayer(Math.random()<.5?'SP':'RP',rnd(.25,.35),23+rint(7),0);p.sal=3;p.yrs=1;place(t,p);t.roster.push(p);n++;if(p.lv===2)break}
