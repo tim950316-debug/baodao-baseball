@@ -793,30 +793,31 @@ function canSwapUp(t,p){return!hurt(p)&&!(F.phase==='season'&&p.dn!=null&&p.dn+D
 function swapLv(t,dn,up){if(dn.tw||(up&&up.tw))return false;const a=actOf(t);if(up){if(up.f&&!dn.f&&a.filter(x=>x.f).length>=FOR_ACT())return false;up.lv=1;up.dn=null}dn.lv=2;dn.dn=F.phase==='season'?F.day:null;
  if(mineT(t.i))newsT(t.i,`自動調度：${dn.name}${hurt(dn)?'（'+dn.injN+'）':''} 下放二軍${up?'，'+up.name+' 升上一軍':''}`);return true}
 function isC(p){return p.pos==='捕手'}
-function manage(t){twSync(t);const act1=()=>actOf(t).filter(p=>!p.tw),A=act1(),farm=t.roster.filter(p=>!lv1(p)&&!p.tw),val=p=>ovr(p)+fmOf(p)*.6+crAdj(p);
+/* 自動調度分投手和打者兩個開關。F.auto：1 或沒設定＝都開、0＝都關、2＝只開投手、3＝只開打者 */
+const autoMode=t=>{const v=t.i===F.me?F.auto:mineT(t.i)?(F.clubs[t.i]||{}).auto:1;return v==null?1:v},autoP=t=>[1,2].includes(autoMode(t)),autoB=t=>[1,3].includes(autoMode(t)),autoOn=t=>autoMode(t)!==0;
+function manage(t){const mP=autoP(t),mB=autoB(t),does=P=>P?mP:mB;if(!mP&&!mB)return;twSync(t);const act1=()=>actOf(t).filter(p=>!p.tw),A=act1(),farm=t.roster.filter(p=>!lv1(p)&&!p.tw),val=p=>ovr(p)+fmOf(p)*.6+crAdj(p);
  const best=(P,needC,foreignOK)=>farm.filter(x=>isP(x)===P&&lv1(x)===false&&canSwapUp(t,x)&&(!needC||isC(x))&&(foreignOK||!x.f)).sort((a,b)=>val(b)-val(a))[0];
  const fOK=dn=>dn.f||A.filter(x=>x.f).length<FOR_ACT();
  // 1. 受傷 4 天以上：下放並找人替補
- A.filter(p=>(p.inj||0)>=4).forEach(p=>{const up=best(isP(p),!isP(p)&&isC(p)&&A.filter(x=>isC(x)&&!hurt(x)).length<2,fOK(p));
+ A.filter(p=>(p.inj||0)>=4&&does(isP(p))).forEach(p=>{const up=best(isP(p),!isP(p)&&isC(p)&&A.filter(x=>isC(x)&&!hurt(x)).length<2,fOK(p));
   if(up){swapLv(t,p,up);farm.splice(farm.indexOf(up),1)}else{const a=act1(),b=a.filter(x=>!isP(x)).length,pc=a.length-b;if(isP(p)?pc>10:b>10)swapLv(t,p,null)}});
  // 2. 一軍有空位就補滿
- for(const P of[true,false]){while(act1().length<ACT_MAX){const up=best(P,false,act1().filter(x=>x.f).length<FOR_ACT());if(!up||act1().filter(x=>isP(x)===P).length>=(P?14:15))break;up.lv=1;up.dn=null;farm.splice(farm.indexOf(up),1);if(mineT(t.i))newsT(t.i,`自動調度：${up.name} 升上一軍`)}}
+ for(const P of[true,false]){if(!does(P))continue;while(act1().length<ACT_MAX){const up=best(P,false,act1().filter(x=>x.f).length<FOR_ACT());if(!up||act1().filter(x=>isP(x)===P).length>=(P?14:15))break;up.lv=1;up.dn=null;farm.splice(farm.indexOf(up),1);if(mineT(t.i))newsT(t.i,`自動調度：${up.name} 升上一軍`)}}
  // 2a. 整個球團捕手少於 3 位（含二軍）時，從自由市場補一位便宜的捕手
- if(t.roster.filter(isC).length<3&&rosN(t)<TOT_MAX){const c=marketFA().filter(p=>isC(p)&&!p.lg&&!p.f).sort((a,b)=>ovr(b)-ovr(a))[0];
+ if(mB&&t.roster.filter(isC).length<3&&rosN(t)<TOT_MAX){const c=marketFA().filter(p=>isC(p)&&!p.lg&&!p.f).sort((a,b)=>ovr(b)-ovr(a))[0];
   if(c){F.fa=F.fa.filter(x=>x.id!==c.id);mvAdd(c,'自由球員',lastTeam(c),t.a);c.sal=c.ask;c.yrs=c.askY;c.s=blankS();c.ps=blankP();place(t,c,F.phase==='season');t.roster.push(c);farm.push(c);if(mineT(t.i))newsT(t.i,`自動調度：捕手人數不足，簽下自由球員捕手 ${c.name}（${c.askY} 年，月薪 ${c.ask} 萬）`)}}
  // 2b. 一軍至少要有 2 位健康的捕手，不然唯一的捕手會累垮
- {const cs=act1().filter(x=>isC(x)&&!hurt(x));if(cs.length<2){const up=farm.filter(x=>isC(x)&&canSwapUp(t,x)).sort((a,b)=>val(b)-val(a))[0];
+ {const cs=act1().filter(x=>isC(x)&&!hurt(x));if(mB&&cs.length<2){const up=farm.filter(x=>isC(x)&&canSwapUp(t,x)).sort((a,b)=>val(b)-val(a))[0];
   const dn=act1().filter(x=>!isP(x)&&!isC(x)&&!t.lineup.includes(x.id)&&!(up&&up.f&&!x.f&&act1().filter(y=>y.f).length>=FOR_ACT())).sort((a,b)=>val(a)-val(b))[0];
   if(up&&dn){swapLv(t,dn,up);farm.splice(farm.indexOf(up),1)}else if(up&&act1().length<ACT_MAX){up.lv=1;up.dn=null;farm.splice(farm.indexOf(up),1)}}}
  // 3. 每 5 天依狀況升降一次
- if(F.phase==='season'&&F.day%5===4)for(const P of[true,false]){const a=act1().filter(x=>isP(x)===P&&!hurt(x)&&!(!P&&isC(x)));if(!a.length)continue;
+ if(F.phase==='season'&&F.day%5===4)for(const P of[true,false]){if(!does(P))continue;const a=act1().filter(x=>isP(x)===P&&!hurt(x)&&!(!P&&isC(x)));if(!a.length)continue;
   const dn=a.sort((x,y)=>val(x)-val(y))[0],up=best(P,false,fOK(dn));if(up&&val(up)>val(dn)+3){swapLv(t,dn,up);farm.splice(farm.indexOf(up),1)}}
  // 4. 輪值：健康、耐力夠的前 5 名
- if(F.day%5===0||t.rotation.some(id=>{const p=find(t,id);return!p||hurt(p)||!lv1(p)})){const P=actOf(t).filter(x=>isP(x)&&!hurt(x)),cl=P.find(x=>x.role==='CL');
+ if(mP&&(F.day%5===0||t.rotation.some(id=>{const p=find(t,id);return!p||hurt(p)||!lv1(p)}))){const P=actOf(t).filter(x=>isP(x)&&!hurt(x)),cl=P.find(x=>x.role==='CL');
   const spv=x=>ovr(x)+fmOf(x)*.25+crAdj(x)+(t.rotation.includes(x.id)?2:0),sp=P.filter(x=>x.sta>=55&&x!==cl).sort((a,b)=>spv(b)-spv(a)).slice(0,5);if(sp.length<5)sp.push(...P.filter(x=>!sp.includes(x)&&x!==cl).sort((a,b)=>b.sta-a.sta).slice(0,5-sp.length));
   const keep=t.rotation.filter(id=>sp.some(x=>x.id===id));t.rotation=keep.concat(sp.filter(x=>!keep.includes(x.id)).map(x=>x.id));}
- fixRotation(t);autoLineup(t,true)}
-const autoOn=t=>t.i===F.me?F.auto!==0:mineT(t.i)?(F.clubs[t.i]||{}).auto!==0:true;
+ fixRotation(t);if(mB)autoLineup(t,true);else fixLineup(t)}
 function manageAll(){F.teams.forEach(t=>{if(!mineT(t.i)&&(t.roster.length<(F.w?36:40)||actOf(t).length<24))aiTopUp(t);if(autoOn(t))manage(t)})}
 
 /* 壘包推進：互動比賽與模擬共用 */
@@ -1930,7 +1931,7 @@ function decideRet(id,keep){const O=F.off,t=F.teams[F.me],p=find(t,id);O.ret=(O.
 function finishResign(){F.off.exp.slice().forEach(id=>resign(id,false))}
 function signFA(id){const t=F.teams[F.me],p=F.fa.find(x=>x.id===id);if(!p)return'';
  if(rosN(t)>=TOT_MAX)return`全隊名單已滿 ${TOT_MAX} 人，請先釋出球員`;if(p.f&&t.roster.filter(x=>x.f).length>=FOR_REG())return`洋將最多 ${FOR_REG()} 人`;
- F.fa=F.fa.filter(x=>x.id!==p.id);const from=p.lg;mvAdd(p,from?'旅外返台':'自由球員',from||lastTeam(p),t.a);if(p.lg){F.os=F.os.filter(x=>x.id!==p.id);delete p.lg}p.sal=p.ask;p.yrs=p.askY;p.s=blankS();p.ps=blankP();place(t,p);t.roster.push(p);if(!lv1(p)){const dn=actOf(t).filter(x=>isP(x)===isP(p)&&!(isP(x)?0:isC(x))&&(!p.f||x.f||actOf(t).filter(y=>y.f).length<FOR_ACT())).sort((a,b)=>(hurt(b)-hurt(a))||ovr(a)-ovr(b))[0];if(dn&&(hurt(dn)||ovr(dn)<ovr(p)))swapLv(t,dn,p)}fitSP(t,p);fixLineup(t);fixRotation(t);if(F.phase!=='off'&&F.auto!==0)manage(t);fitSP(t,p);news(`簽下${from?'旅外球員':'自由球員'} ${p.name}${from?'（原效力'+from+'）':''}（${p.yrs} 年，月薪 ${p.sal} 萬）`);return''}
+ F.fa=F.fa.filter(x=>x.id!==p.id);const from=p.lg;mvAdd(p,from?'旅外返台':'自由球員',from||lastTeam(p),t.a);if(p.lg){F.os=F.os.filter(x=>x.id!==p.id);delete p.lg}p.sal=p.ask;p.yrs=p.askY;p.s=blankS();p.ps=blankP();place(t,p);t.roster.push(p);if(!lv1(p)){const dn=actOf(t).filter(x=>isP(x)===isP(p)&&!(isP(x)?0:isC(x))&&(!p.f||x.f||actOf(t).filter(y=>y.f).length<FOR_ACT())).sort((a,b)=>(hurt(b)-hurt(a))||ovr(a)-ovr(b))[0];if(dn&&(hurt(dn)||ovr(dn)<ovr(p)))swapLv(t,dn,p)}fitSP(t,p);fixLineup(t);fixRotation(t);if(F.phase!=='off')manage(t);fitSP(t,p);news(`簽下${from?'旅外球員':'自由球員'} ${p.name}${from?'（原效力'+from+'）':''}（${p.yrs} 年，月薪 ${p.sal} 萬）`);return''}
 /* 電腦簽自由球員：能進一軍、薪水付得起就會出手，名單滿了會釋出二軍最弱的人 */
 const aiBud=t=>(F.w?LC().bud:24000)+((F.fin&&F.fin.pop)||50)*100;
 function aiWant(t,p){const A=t.roster.filter(x=>isP(x)===isP(p)&&!hurt(x)).map(ovr).sort((a,b)=>b-a),bar=A[isP(p)?11:12]||0;
@@ -2076,7 +2077,7 @@ function tradeCheck(ti,give,get,gp,rp){gp=(gp||[]).filter(k=>{const x=pkParse(k)
  else if(mA.filter(p=>p.f).length>FOR_REG())err=`交易後洋將會超過 ${FOR_REG()} 人`;else if(noTw(mA).length>TOT_MAX)err=`交易後全隊名單會超過 ${TOT_MAX} 人`;
  return{G1,G2,gp,rp,ratio,err,ok:!err&&ratio>=1.1}}
 function doTrade(ti,give,get,gp,rp){const c=tradeCheck(ti,give,get,gp,rp);if(!c.ok)return c;F.pkOwn=F.pkOwn||{};c.gp.forEach(k=>F.pkOwn[k]=ti);c.rp.forEach(k=>F.pkOwn[k]=F.me);const me=F.teams[F.me],th=F.teams[ti];c.G1.forEach(p=>mvAdd(p,'交易',me.a,th.a));c.G2.forEach(p=>mvAdd(p,'交易',th.a,me.a));
- me.roster=me.roster.filter(p=>!give.includes(p.id));c.G2.forEach(p=>place(me,p));me.roster=me.roster.concat(c.G2);th.roster=th.roster.filter(p=>!get.includes(p.id)).concat(c.G1);const own=mineT(th.i)&&!autoOn(th);if(own)c.G1.forEach(p=>place(th,p,1));else autoLevels(th);
+ me.roster=me.roster.filter(p=>!give.includes(p.id));c.G2.forEach(p=>place(me,p));me.roster=me.roster.concat(c.G2);th.roster=th.roster.filter(p=>!get.includes(p.id)).concat(c.G1);const own=mineT(th.i)&&!(autoP(th)&&autoB(th));if(own)c.G1.forEach(p=>place(th,p,1));else autoLevels(th);
  fixLineup(me);fixRotation(me);c.G2.forEach(p=>fitSP(me,p));if(own){fixLineup(th);fixRotation(th)}else{autoLineup(th);autoRotation(th)}const nm=(G,P)=>G.map(p=>p.name).concat(P.map(k=>pkName(k)+'選秀權')).join('、');news(`交易：以 ${nm(c.G1,c.gp)} 向${th.a}換來 ${nm(c.G2,c.rp)}`);return c}
 const releaseCost=p=>Math.round(p.sal*12*Math.max(1,p.yrs)*.3);
 function release(id){const t=F.teams[F.me],p=find(t,id);if(!p)return;const c=releaseCost(p);F.fin.cash-=c;F.fin.exp+=c;t.roster=t.roster.filter(x=>x!==p);
@@ -5590,7 +5591,7 @@ V.roster=()=>{const rv=U.rv==null?F.me:+U.rv,chips=`<div class="chips" style="di
  if(rv!==F.me)return chips+(mineT(rv)?`<button class="btn red" style="width:100%;margin-bottom:8px" data-act="clubT" data-i="${rv}">切換到${esc(F.teams[rv].a)}來調整陣容</button>`:'')+viewTeam(F.teams[rv]);const t=myT();
  let h=chips+`<div class="seg">${[['dep','陣容表'],['lu','打線'],['rot','投手'],['act','一軍'],['farm','二軍']].map(([k,n])=>`<button class="${U.rt===k?'on':''}" data-act="u" data-k="rt" data-v="${k}">${n}</button>`).join('')}</div>`;
  if(U.rt==='all')U.rt='act';h+=warnHTML(t);if(U.rt==='dep')return h+depHTML(t);
- {const on=F.auto!==0,hs=t.roster.filter(hurt);h+=`<div class="pane"><div class="ph"><h3>電腦自動調度：<span style="color:${on?'var(--good)':'#ff8a7f'}">${on?'開':'關'}</span></h3><button class="btn sm" data-act="autoMg">${on?'關閉':'開啟'}</button></div><p class="tip">${on?'每天比賽前，電腦會依體力、狀況和傷勢自動排打線（主力累了會輪休）、調整先發輪值，受傷的人下放二軍並從二軍叫人上來，每 5 天也會把狀況差的人和二軍狀況好的人對調。你手動排的打線隔天會被重排。':'關閉時打線、輪值和一二軍都照你的安排；只有受傷或體力見底的人，比賽當天會自動由板凳替補。'}</p>${hs.length?`<p class="tip" style="margin-top:6px">🚑 傷兵：${hs.map(p=>`${esc(p.name)}（${esc(p.injN||'')}，${p.inj} 天${lv1(p)?'・一軍':'・二軍'}）`).join('、')}</p>`:''}</div>`}
+ {const aP=autoP(t),aB=autoB(t),hs=t.roster.filter(hurt),row=(k,n,on,a,b)=>`<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><div style="flex:1;min-width:0"><b>${n}：<span style="color:${on?'var(--good)':'#ff8a7f'}">${on?'開':'關'}</span></b><br><small>${on?a:b}</small></div><button class="btn sm" data-act="autoMg" data-k="${k}" aria-label="${on?'關閉':'開啟'}${n}自動調度">${on?'關閉':'開啟'}</button></div>`;h+=`<div class="pane"><h3>電腦自動調度</h3>${row('p','⚾ 投手',aP,'自動排先發輪值和投手升降一二軍，手動排的輪值會被調整。','輪值和投手升降都照你的安排。')}${row('b','🏏 打者',aB,'自動排打線、輪休和野手升降一二軍，手動排的打線隔天會重排。','打線、守位和野手升降都照你的安排。')}<p class="tip" style="margin-top:10px">${aP&&aB?'受傷的人會下放二軍並找人替補，每 5 天把狀況差的和二軍狀況好的對調。':'關閉的那一邊，有人受傷 4 天以上也不會自動下放，要自己處理；比賽當天受傷或體力見底的人還是會自動替補。'}</p>${hs.length?`<p class="tip" style="margin-top:6px">🚑 傷兵：${hs.map(p=>`${esc(p.name)}（${esc(p.injN||'')}，${p.inj} 天${lv1(p)?'・一軍':'・二軍'}）`).join('、')}</p>`:''}</div>`}
  if(U.rt==='lu'){const L=lineupOf(t),bench=t.roster.filter(p=>!isP(p)&&lv1(p)&&!t.lineup.includes(p.id)).sort((a,b)=>ovr(b)-ovr(a));
   h+=`<div class="pane"><div class="ph"><h3>先發打線</h3><button class="btn sm" data-act="autoLU">自動排打線</button></div><p class="tip">點一位球員再點另一位，就能交換棒次或換上板凳球員（換上來的人接手原本的守位）。右邊選單決定每個人守哪裡，九個位置各一人。（主）是主守位、（副）是第二、三守位，守不熟的位置守備會大打折扣。全隊守備：<b>${Math.round(teamDef(t))}</b></p>${L.map((p,i)=>{const c=t.pos[p.id],lv=canPlay(p,c);return prow(p,i+1,`${bLine(p)}<br>${lv?'':'<i class="tag" style="background:#5a2420">不熟</i> '}<select class="rsel" data-pos="${p.id}">${POSC.map(k=>`<option value="${k}"${c===k?' selected':''}>${PN[k]}${k==='DH'?'':canPlay(p,k)===2?'（主）':canPlay(p,k)===1?'（副）':''}</option>`).join('')}</select>`,'swap')}).join('')}
   <h3>一軍板凳</h3>${bench.map(p=>prow(p,'',bLine(p),'swap')).join('')||'<p class="tip">沒有板凳球員</p>'}<p class="tip" style="margin-top:8px">只有一軍球員能排進打線，想用二軍球員要先到「二軍」把他升上來。</p></div>`}
@@ -6214,7 +6215,7 @@ function depHTML(t){const my=t.i===F.me&&!F.cr,XY={LF:[16,17],CF:[50,11],RF:[84,
  const st=c=>find(t,t.lineup.find(id=>t.pos[id]===c));
  const row=c=>{const L=depL(t,c),ok=L.filter(p=>lv1(p)&&!hurt(p)).length,s=st(c),low=c!=='DH'&&ok<2;return`<tr ${my?`data-act="depPos" data-c="${c}"`:s?`data-act="pl" data-id="${s.id}"`:''}><td style="font-weight:800;color:${low?'#ff9d92':'inherit'}">${PN[c]}${low?' ⚠️':''}</td>${[0,1,2,3].map(i=>{const p=L[i];if(!p)return'<td style="color:#5d6a63">－</td>';const v=depV(p,c);return`<td style="${p===s?'background:rgba(94,224,138,.12)':''};${hurt(p)?'color:#ff8a7f':lv1(p)?'':'color:#93a29a'}"><b>${v}</b> ${esc(wSn(p.name))}<br><small>${hurt(p)?'受傷':lv1(p)?(c==='DH'?'一軍':canPlay(p,c)===2?'主守':canPlay(p,c)?'兼守':'不熟'):'二軍'}・${c==='DH'?'打擊 '+depBat(p):'守 '+effDef(p,c)}</small></td>`}).join('')}</tr>`};
  const pr=(n,L)=>`<tr><td style="font-weight:800">${n}</td>${[0,1,2,3,4].map(i=>L[i]?`<td data-act="pl" data-id="${L[i].id}" style="${hurt(L[i])?'color:#ff8a7f':''}"><b>${ovr(L[i])}</b> ${esc(L[i].name)}<br><small>體力 ${Math.round(enOf(L[i]))}</small></td>`:'<td style="color:#5d6a63">－</td>').join('')}</tr>`,pen=r=>t.roster.filter(p=>isP(p)&&lv1(p)&&p.role===r&&!t.rotation.includes(p.id)).sort((a,b)=>ovr(b)-ovr(a)),rp=pen('RP');
- return`<div class="pane"><h3>守位陣容表</h3><p class="tip">${my?'點位置就能換先發。':''}數字就是球員卡上的能力；守兼守位置會少 1，守不熟的位置會少更多（紅框）。${my&&F.auto!==0?'電腦自動調度開著，明天會重排；想固定陣容要先關掉。':''}</p><div class="dpf"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 97L-2 42Q50 -32 102 42Z" fill="#1d6b3c"/><path d="M50 97L18 63Q50 26 82 63Z" fill="#a8764a"/><path d="M50 88L31 65L50 43L69 65Z" fill="#2a8a4d"/></svg>${['LF','CF','RF','SS','2B','3B','1B','C','DH'].map(c=>card(c,st(c))).join('')}${card('P',sp)}</div></div>
+ return`<div class="pane"><h3>守位陣容表</h3><p class="tip">${my?'點位置就能換先發。':''}數字就是球員卡上的能力；守兼守位置會少 1，守不熟的位置會少更多（紅框）。${my&&autoB(t)?'打者的自動調度開著，明天會重排；想固定陣容要先到「打線」關掉。':''}</p><div class="dpf"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 97L-2 42Q50 -32 102 42Z" fill="#1d6b3c"/><path d="M50 97L18 63Q50 26 82 63Z" fill="#a8764a"/><path d="M50 88L31 65L50 43L69 65Z" fill="#2a8a4d"/></svg>${['LF','CF','RF','SS','2B','3B','1B','C','DH'].map(c=>card(c,st(c))).join('')}${card('P',sp)}</div></div>
  <div class="pane scroll"><h3>每個位置的深度</h3><table class="box dpt"><tr><th>守位</th><th>先發</th><th>第二</th><th>第三</th><th>第四</th></tr>${DEPN.map(row).join('')}</table><p class="tip" style="margin-top:6px">灰字是二軍球員，要先升上一軍才能先發。⚠️ 是一軍不到 2 人能守。</p></div>
  <div class="pane scroll"><h3>投手</h3><table class="box dpt"><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>${pr('先發',t.rotation.map(id=>find(t,id)).filter(Boolean))}${pr('終結者',pen('CL'))}${pr('布局',pen('SU'))}${pr('中繼',rp)}${rp.length>5?pr('',rp.slice(5)):''}</table></div>`}
 function depSheet(c){const t=myT(),L=depL(t,c),st=t.lineup.find(id=>t.pos[id]===c);sheet(`<h2>${PN[c]}</h2><p class="sub">選一位當先發。已經在先發的人會和現在這位互換守位。</p>${L.map(p=>{const at=t.lineup.includes(p.id)?t.pos[p.id]:null,cur=p.id===st,no=hurt(p)?'受傷':!lv1(p)?'二軍':'';return`<div class="pr${cur?' pick':''}">${ovrB(p)}<span class="nm" data-act="pl" data-id="${p.id}"><b>${esc(p.name)}</b><small>${c==='DH'?'指定打擊':canPlay(p,c)===2?'主守位':canPlay(p,c)?'兼守':'不熟'}・${c==='DH'?`打擊 ${depBat(p)}`:`這個位置 ${depV(p,c)}${depPn(p,c)}・守備 ${effDef(p,c)}`}<br>${bLine(p)}${at&&!cur?`・現在守${PN[at]}`:''}</small></span><span class="rt">${cur?'<b style="color:var(--good)">先發</b>':no==='二軍'?`<button class="btn sm" data-act="depUp" data-id="${p.id}" data-c="${c}">升一軍</button>`:no?`<small style="color:#ff8a7f">${no}</small>`:`<button class="btn sm red" data-act="depSet" data-id="${p.id}" data-c="${c}">先發</button>`}</span></div>`}).join('')||'<p class="err">沒有人會守這個位置，到「補強」找人。</p>'}<button class="btn" style="width:100%;margin-top:10px" data-act="close">關閉</button>`)}
@@ -6378,7 +6379,7 @@ function posFill(){const t=myT(),R=[];DEPN.forEach(c=>{if(c==='DH')return;const 
   const ok=p=>!isP(p)&&!p.tw&&!hurt(p)&&canPlay(p,c),up=p=>{if(lv1(p))return true;const A=actOf(t).filter(x=>!x.tw);if(A.length<ACT_MAX){p.lv=1;p.dn=null;return true}const dn=A.filter(x=>!isP(x)&&!isC(x)&&(hurt(x)||!t.lineup.includes(x.id))).concat(A.filter(isP).length>12?A.filter(x=>isP(x)&&x.role==='RP'):[]).sort((a,b)=>(hurt(b)-hurt(a))||ovr(a)-ovr(b))[0];return!!dn&&swapLv(t,dn,p)};
   let p=t.roster.filter(x=>ok(x)&&!lv1(x)&&canSwapUp(t,x)&&!x.f).sort((a,b)=>ovr(b)-ovr(a))[0],n='';if(p&&up(p))n=`${p.name} 升上一軍`;
   else{p=marketFA().filter(x=>ok(x)&&!x.f&&!x.lg&&F.fin.cash>x.ask*3).sort((a,b)=>ovr(b)-ovr(a))[0];if(p&&!signFA(p.id)){up(p);n=`簽下 ${p.name}（月薪 ${p.sal} 萬）`}}
-  if(n)R.push(`${PN[c]}補人：${n}`)});if(R.length){fixLineup(t);if(F.auto!==0)autoLineup(t,true)}return R}
+  if(n)R.push(`${PN[c]}補人：${n}`)});if(R.length){fixLineup(t);if(autoB(t))autoLineup(t,true)}return R}
 /* 讓電腦處理現在這一隊的瑣事，回傳做了哪些事 */
 function clubChore(){const t=myT(),R=[],O=F.off,C=F.ch,s=C&&chSq(F.me);if(F.midPending)return R;
  if(O&&(O.ret||[]).length){R.push(`${O.ret.length} 位球員退休`);clubAuto('ret')}
@@ -6389,7 +6390,7 @@ function clubChore(){const t=myT(),R=[],O=F.off,C=F.ch,s=C&&chSq(F.me);if(F.midP
  if(s){const Q=s.m.filter(m=>m.rq);if(Q.length){Q.forEach(m=>chRaise(m.id,true));R.push(`答應 ${Q.length} 位啦啦隊員加薪`)}
   if(F.phase==='off'){const g=chGrads();if(g.length){g.forEach(chGradGo);R.push(`${g.length} 位啦啦隊員畢業`)}const n=C.exp.length;if(n){C.exp.forEach(x=>{const m=s.m.find(y=>y.id===x.id);if(m){m.sal=m.ask||chSal(m);m.yrs=2;m.ps=m.pop;delete m.ask}});C.exp=[];R.push(`啦啦隊續約 ${n} 位`)}}}
  if(O&&O.step===3){if(rosErr(t)){rosFix(t);R.push('名單整理到符合規定')}const y=F.year+1;if(!F.camp||F.camp.y!==y)F.camp={y,L:[]};const K=F.camp,G=[];t.roster.forEach(p=>{if(K.L.some(x=>x.id===p.id)||growG(p)<=0)return;const b=(isP(p)?['vel','ctrl','stuff','sta']:['con','pow','eye','spd','def']).map(k=>({k,g:campGain(p,k)-((p[k]||0)>=97?9:0)-(k==='sta'?1.5:0)})).sort((a,b)=>b.g-a.g||(p[a.k]||0)-(p[b.k]||0))[0];G.push({id:p.id,k:b.k,v:b.g+growG(p)*.1+ovr(p)*.03})});let n=0;G.sort((a,b)=>b.v-a.v).forEach(x=>{if(K.L.length<campMax()&&F.fin.cash>30*(K.L.length+1)){K.L.push({id:x.id,k:x.k});n++}});if(n)R.push(`春訓排了 ${n} 位球員`)}
- if(F.phase==='season'||O&&O.step>=2){R.push(...posFill());if(F.phase==='season'&&F.auto!==0)manage(t)}return R}
+ if(F.phase==='season'||O&&O.step>=2){R.push(...posFill());if(F.phase==='season')manage(t)}return R}
 function choreAsk(i){const all=i==='all',n=all?'每一隊':F.teams[i].n;sheet(`<h2>讓電腦處理${esc(n)}的瑣事？</h2><p class="sub">電腦會照下面的方式處理，做完會列出來給你看。</p><ul class="news">${F.phase==='off'?`<li>想退休的讓他退休；到期的球員，還有戰力的多半會續約</li><li>啦啦隊到期續約，想畢業的讓她畢業</li><li>教練有缺就補人</li>${F.off.step===3?'<li>排滿春訓，名單整理到符合規定</li>':''}${F.off.step>=2?'<li>沒人會守的位置，從二軍或自由市場補人</li>':''}`:'<li>沒人會守的位置，從二軍或自由市場補人</li><li>教練有缺就補人，贊助簽滿 3 家</li><li>啦啦隊要求加薪的都答應</li>'}${F.w?'<li>入札申請都婉拒</li>':''}</ul><p class="tip">不會動到交易、設施和票價。</p><button class="go" data-act="choreGo" data-i="${i}">交給電腦</button><button class="btn" style="width:100%;margin-top:8px" data-act="close">取消</button>`)}
 function choreGo(i){const T=i==='all'?myTeams().slice():[+i],R=T.map(k=>({t:F.teams[k],L:withClub(k,clubChore)}));save();renderHub();sheet(`<h2>電腦處理好了</h2>${R.map(x=>`<h3 style="border-left:5px solid ${x.t.c};padding-left:8px;margin-top:14px">${esc(x.t.n)}</h3>${x.L.length?`<ul class="news">${x.L.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`:'<p class="tip">沒有需要處理的事。</p>'}`).join('')}<button class="go" data-act="close">知道了</button>`)}
 V.ov=()=>{if(F.midPending)return`<div class="pane"><h3>季中選秀進行中</h3><button class="go" data-act="tab" data-k="home">去選秀</button></div>`;const st=standings('all'),sea=F.phase==='season',off=F.phase==='off';let any=0;
@@ -6726,7 +6727,7 @@ function act(a,d){
   case'scout':if(scoutGo(+d.id)){save();renderHub()}return;
   case'mv':{const t=myT(),p=find(t,+d.id);if(!p)return;U.err=movePlayer(t,p,+d.to);if($('sheet').hidden===false){$('sheet').hidden=true}break}
   case'autoLv':{const t=myT();if(F.phase==='season'){t.roster.forEach(p=>{if(!lv1(p)&&p.dn!=null&&F.day<p.dn+DOWN_DAYS(p))p.hold=1})}autoLevels(t);t.roster.forEach(p=>{if(p.hold){if(lv1(p)){p.lv=2}delete p.hold}});fixLineup(t);fixRotation(t);U.err='';news('依能力自動排好一、二軍');break}
-  case'autoMg':{F.auto=F.auto===0?1:0;if(F.auto&&F.phase!=='off')manage(myT());news(F.auto?'開啟電腦自動調度':'關閉電腦自動調度，改由你親自安排');break}
+  case'autoMg':{const t=myT();let p=autoP(t),b=autoB(t);if(d.k==='p')p=!p;else if(d.k==='b')b=!b;else p=b=!(p||b);const on=d.k==='p'?p:b;F.auto=p&&b?1:p?2:b?3:0;if(on&&F.phase!=='off')manage(t);news(`${on?'開啟':'關閉'}${d.k==='p'?'投手的':d.k==='b'?'打者的':''}電腦自動調度${on?'':'，改由你親自安排'}`);break}
   case'asgPlay':asgPlay();break;
   case'asgLive':asgLive(+d.v);return;
   case'ntLive':ntLive();return;
