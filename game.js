@@ -665,13 +665,17 @@ function chGame(i){if(!F.ch)return{mul:1,merch:0};chFix();const pf=chPerform(i);
  if(i===F.me&&C.fwq&&C.fwq.length){mul*=1.08;mm*=1.3;news(`🎓 ${s.n} 畢業典禮：${C.fwq.join('、')} 回到主場和球迷告別，全場一起應援`);C.fwq=[]}
  return{mul,merch:chMerch(i)*mm,theme}}
 /* 休賽季：年資、人氣、退休、合約到期、轉隊、補新人、人氣王 */
-function chOff(){if(!F.ch)return;const C=F.ch;C.exp=[];C.aud=null;
+/* 畢業：自己隊的成員提出後由玩家決定（C.grad 記 id），開季前沒決定就尊重她的意願 */
+const chGrads=()=>{const C=F.ch,s=C&&C.sq&&C.sq[F.me];return s?(C.grad||[]).map(id=>s.m.find(m=>m.id===id)).filter(Boolean):[]};
+function chGradGo(m){const C=F.ch,s=chSq(F.me);if(!s.m.includes(m))return;s.m=s.m.filter(x=>x!==m);C.grad=(C.grad||[]).filter(id=>id!==m.id);C.exp=(C.exp||[]).filter(x=>x.id!==m.id);(C.alum=C.alum||[]).unshift({n:m.n,t:s.n,y:F.year,e:m.exp,p:Math.round(m.pop)});C.alum.length=Math.min(C.alum.length,40);(C.fwq=C.fwq||[]).push(m.n);if(s.cap===m.id&&s.m.length)s.cap=s.m.slice().sort((a,b)=>b.pop-a.pop)[0].id;news(`🎀 ${m.n} 從啦啦隊畢業（年資 ${m.exp} 年），新球季主場會舉辦畢業典禮`);chFix()}
+function chGradStay(m){const C=F.ch;C.grad=(C.grad||[]).filter(id=>id!==m.id);if(m.yrs<=0)m.yrs=1;news(`🎀 ${m.n} 答應留下來，再跳一年`)}
+function chOff(){if(!F.ch)return;const C=F.ch;C.exp=[];C.grad=[];C.aud=null;
  const all=[];C.sq.forEach((s,i)=>s.m.forEach(m=>all.push([m,i])));const best=all.slice().sort((a,b)=>b[0].pop-a[0].pop)[0];
  if(best){C.aw.unshift({y:F.year,n:best[0].n,t:C.sq[best[1]].n});news(`👑 ${F.year} 年度人氣啦啦隊員：${best[0].n}（${C.sq[best[1]].n}）`)}
  C.sq.forEach((s,i)=>{const me=i===F.me,keep=[];
   s.m.forEach(m=>{m.exp++;m.yrs--;const pr=me?C.pr:1,tr=me?C.tr:1;
    m.pop=clamp(m.pop+rnd(-4,4)+(m.exp<=3?2:0)-(m.exp>=8?3:0)+pr*1.2+(m.nw&&m.pot?(m.pot-m.pop)*.12:0),5,99);m.dnc=clamp(m.dnc+tr*1.5*(me?1+fac('stu')*.1:1)+rnd(-1,2),20,99);
-   if(m.exp>=6&&Math.random()<(m.exp-5)*.07+(m.pop<40?.12:0)){(C.alum=C.alum||[]).unshift({n:m.n,t:s.n,y:F.year,e:m.exp,p:Math.round(m.pop)});C.alum.length=Math.min(C.alum.length,40);if(me){news(`🎀 ${m.n} 宣布從啦啦隊畢業（年資 ${m.exp} 年），新球季主場會舉辦畢業典禮`);(C.fwq=C.fwq||[]).push(m.n)}else if(m.pop>=70)news(`🎀 ${s.n} 人氣成員 ${m.n} 宣布畢業（年資 ${m.exp} 年）`);return}
+   if(m.exp>=6&&Math.random()<(m.exp-5)*.07+(m.pop<40?.12:0)){if(me){C.grad.push(m.id);news(`🎀 ${m.n}（年資 ${m.exp} 年）想從啦啦隊畢業，等你決定`);keep.push(m);return}(C.alum=C.alum||[]).unshift({n:m.n,t:s.n,y:F.year,e:m.exp,p:Math.round(m.pop)});C.alum.length=Math.min(C.alum.length,40);if(m.pop>=70)news(`🎀 ${s.n} 人氣成員 ${m.n} 宣布畢業（年資 ${m.exp} 年）`);return}
    if(m.yrs<=0){if(me&&m.unh){delete m.unh;m.ask=chSal(m);m.from=s.n;C.fa.push(m);news(`😢 ${m.n} 因為加薪被拒，合約到期後離開 ${s.n}，進入轉隊市場`);return}if(me){m.ask=chSal(m);C.exp.push(m);keep.push(m);return}
     if(Math.random()<(m.pop>75?.62:.85)){m.yrs=1+rint(3);m.sal=chSal(m);m.ps=m.pop;keep.push(m)}else{m.ask=chSal(m);m.from=s.n;C.fa.push(m)}return}
    keep.push(m)});
@@ -682,7 +686,7 @@ function chCpuFill(){const C=F.ch;C.sq.forEach((s,i)=>{if(i===F.me)return;
  C.fa.sort((a,b)=>b.pop-a.pop);for(let k=0;k<C.fa.length&&s.m.length<30;k++){const m=C.fa[k];if(m.from===s.n||Math.random()<.55)continue;C.fa.splice(k--,1);m.yrs=1+rint(3);m.sal=m.ask||chSal(m);delete m.from;delete m.ask;s.m.push(m);if(m.pop>=70)news(`💃 人氣成員 ${m.n} 轉隊加入 ${s.n}`)}
  while(s.m.length<(F.w&&!LCP()?6:20))s.m.push(chRookie())});C.fa=C.fa.slice(0,30)}
 /* 新球季開始：沒處理的到期成員離隊 */
-function chSeasonStart(){if(!F.ch)return;const C=F.ch,s=chSq(F.me);C.exp.forEach(m=>{if(m.yrs<=0){s.m=s.m.filter(x=>x!==m);m.from=s.n;C.fa.push(m)}});C.exp=[];C.aud=null;chCpuFill()}
+function chSeasonStart(){if(!F.ch)return;const C=F.ch,s=chSq(F.me);chGrads().forEach(chGradGo);C.grad=[];C.exp.forEach(m=>{if(m.yrs<=0){s.m=s.m.filter(x=>x!==m);m.from=s.n;C.fa.push(m)}});C.exp=[];C.aud=null;chCpuFill()}
 
 function presetFarm(txt){return presetRoster(txt).map(p=>{p.lv=2;p.sal=3+rint(4);return p})}
 function genFarm(n){const R=[];for(let i=0;i<n;i++){const p=genPlayer(i%2?'B':(Math.random()<.5?'SP':'RP'),rnd(.18,.38),19+rint(8),0);p.lv=2;p.sal=3+rint(4);R.push(p)}return R}
@@ -1986,8 +1990,8 @@ function osFixAll(){if(!F||F.osFix)return;const fix=(p,P,ov)=>{if(p&&p.hist)p.hi
 function faStatFix(){if(!F||F.phase==='off')return;const same=(a,b)=>!!(a&&b)&&(a.g||0)===(b.g||0)&&(a.pa||0)===(b.pa||0)&&(a.outs||0)===(b.outs||0);
  (F.fa||[]).concat(F.os||[]).forEach(p=>{const c=(p.car||[]).find(x=>x.y===F.year-1);if(c&&((p.s&&p.s.g&&same(p.s,c.s))||(p.ps&&p.ps.g&&same(p.ps,c.ps)))){p.s=blankS();p.ps=blankP()}})}
 /* 存檔重新載入後，到期名單和隊伍裡的成員會變成兩份資料，重新接回同一份；也清掉市場上重複的人 */
-function chLink(){const C=F.ch;if(!C||!C.sq)return;const me=C.sq[F.me],on=new Set(C.sq.flatMap(s=>s.m.map(m=>m.id)));if(!me)return;C.exp=(C.exp||[]).map(x=>me.m.find(m=>m.id===x.id)).filter(m=>m&&m.yrs<=0);
- if(F.phase==='off')me.m.forEach(m=>{if(m.yrs<=0&&!C.exp.includes(m)){if(m.ask==null)m.ask=chSal(m);C.exp.push(m)}});C.fa=(C.fa||[]).filter(m=>!on.has(m.id))}
+function chLink(){const C=F.ch;if(!C||!C.sq)return;const me=C.sq[F.me],on=new Set(C.sq.flatMap(s=>s.m.map(m=>m.id)));if(!me)return;C.exp=(C.exp||[]).map(x=>me.m.find(m=>m.id===x.id)).filter(m=>m&&m.yrs<=0&&!(C.grad||[]).includes(m.id));
+ if(F.phase==='off')me.m.forEach(m=>{if(m.yrs<=0&&!C.exp.includes(m)&&!(C.grad||[]).includes(m.id)){if(m.ask==null)m.ask=chSal(m);C.exp.push(m)}});C.fa=(C.fa||[]).filter(m=>!on.has(m.id))}
 function rebuildNames(){if(F&&F.teams){fixRefs();normAll();osFixAll();osTmAll();faStatFix();chInit();chLink();coInit();try{spFix()}catch(e){}try{hofVet()}catch(e){}try{facRefund()}catch(e){}}NAMES.clear();allPlayers().forEach(x=>NAMES.add(x.p.name));(F.fa||[]).forEach(p=>NAMES.add(p.name));(F.os||[]).forEach(p=>NAMES.add(p.name));(F.alum||[]).forEach(a=>NAMES.add(a.n));(F.hof||[]).forEach(x=>NAMES.add(x.name));if(F.mid)F.mid.pool.forEach(p=>NAMES.add(p.name))}
 function fillMin(){const t=F.teams[F.me];let n=0;const cnt=()=>t.roster.filter(p=>!isP(p)).length;
  while(actOf(t).filter(p=>!isP(p)).length<10){const p=genPlayer('B',rnd(.25,.35),23+rint(7),0);p.sal=3;p.yrs=1;place(t,p);t.roster.push(p);n++;if(p.lv===2)break}
@@ -5447,6 +5451,7 @@ function offHTML(){const O=F.off,sm=O.sm,steps=['年度回顧','續約','自由�
   ${sm.retired.length?`<p class="tip" style="margin-top:10px">退休：${sm.retired.map(esc).join('、')}</p>`:''}</div>
   ${prodHTML()}
   ${retHTML()}
+  ${F.ch?chGradHTML():''}
   ${ntHTML()}
   ${invHTML()}
   <button class="go" data-act="offNext">下一步：續約</button>`}
@@ -5652,10 +5657,10 @@ function chHTML(){chInit();const C=F.ch,s=chSq(F.me);if(!s)return'<div class="pa
  h+=`<div class="pane">${lv('tr','舞蹈訓練','提升成員舞蹈，休賽季成長更多。')}${lv('pr','宣傳曝光','提升成員人氣（社群、節目、代言）。')}</div>`;
  }
  if(ct==='u')h+=chUnitsHTML()+chOutHTML();
- if(ct==='m')h+=chExpHTML();
+ if(ct==='m')h+=chGradHTML()+chExpHTML();
  const rq=s.m.filter(m=>m.rq);if(ct==='m'&&rq.length)h+=`<div class="pane"><h3>💬 加薪要求（${rq.length}）</h3><p class="tip">人氣大漲的成員希望加薪。拒絕的話，她合約到期後不會續約。</p>${rq.map(m=>chRow(m,'chM','要求 '+m.rq+' 萬')).join('')}</div>`;
  if(ct==='k'){if(!off&&!C.fa.length)h+='<div class="pane"><p class="tip">轉隊市場現在沒有人。續約、新人徵選和挖角都在休賽季開放。</p></div>';
- h+=chExpHTML();
+ h+=chGradHTML()+chExpHTML();
  if(off&&C.aud&&C.aud.length)h+=`<div class="pane"><h3>新人徵選（${C.aud.length} 人）</h3><p class="tip">今年的徵選名單。潛力越高，之後人氣成長越快。點名字可以簽下。</p>${C.aud.map(m=>chRow(m,'chAud','潛力 '+grade(m.pot))).join('')}</div>`;
  if(C.fa.length)h+=`<div class="pane"><h3>轉隊市場（${C.fa.length}）</h3><p class="tip">離開原本球隊、正在找新東家的成員。點名字可以簽下。</p>${C.fa.slice().sort((a,b)=>b.pop-a.pop).slice(0,15).map(m=>chRow(m,'chFa',m.from?'前 '+m.from:'')).join('')}</div>`;
  if(off)h+=chPoachHTML()}
@@ -5717,6 +5722,8 @@ function chPoachHTML(){const C=F.ch,n=C.poY===F.year?C.poN:0,L=[];C.sq.forEach((
  return`<div class="pane"><h3>挖角（今年剩 ${3-n} 次）</h3><p class="tip">從別隊挖人：要付轉隊費（約人氣² ÷ 10 萬）給原球團，月薪比行情高 15%。人氣越高、越可能拒絕；別隊隊長最難挖。休賽季才能挖。</p>
  ${L.slice(0,15).map(x=>chRow(x.m,'chOth','轉隊費 '+chPoachCost(x.m)+' 萬'+(x.m.tried===F.year?'・已拒絕':''),x.i)).join('')}</div>`}
 /* 合約到期的啦啦隊員：每人一顆續約按鈕，也可以一次全部續約 */
+/* 想畢業的成員：玩家決定讓她畢業或慰留 */
+function chGradHTML(){const L=F.phase==='off'?chGrads():[];if(!L.length||F.cr)return'';return`<div class="pane" style="border:1.5px solid #e8d48f"><h3>🎓 想畢業的啦啦隊成員（${L.length}）</h3><p class="tip">由你決定：讓她畢業，或慰留再跳一年。慰留後合約不夠會自動延一年、月薪不變，明年她可能又會提出。開季前沒決定的，就照她的意願畢業。</p>${L.map(m=>chRow(m,'chM','')+`<div class="two" style="margin:2px 0 10px"><button class="btn sm" data-act="chGrS" data-id="${m.id}">慰留一年</button><button class="btn sm red" data-act="chGrG" data-id="${m.id}">讓她畢業</button></div>`).join('')}${L.length>1?'<div class="two"><button class="btn" data-act="chGrS" data-id="all">全部慰留</button><button class="btn" data-act="chGrG" data-id="all">全部畢業</button></div>':''}</div>`}
 function chExpHTML(){const C=F.ch,L=C.exp||[];if(F.phase!=='off'||!L.length)return'';return`<div class="pane" style="border:1.5px solid #e88fc4"><h3>📝 合約到期（${L.length}）</h3><p class="tip">開季前沒續約的成員會離隊。點名字可以看資料。</p>${L.map(m=>chRow(m,'chM','到期・要求 '+m.ask+' 萬')+`<button class="btn sm red" style="width:100%;margin:2px 0 8px" data-act="chRenew" data-id="${m.id}">續約 ${esc(m.n)}（2 年・${m.ask} 萬/月）</button>`).join('')}${L.length>1?`<button class="go" data-act="chRenewAll">全部續約（合計 ${sum(L,m=>m.ask)} 萬/月）</button>`:''}</div>`}
 function chSheet(id){const C=F.ch,s=chSq(F.me);let m=s.m.find(x=>x.id===id),where='me';if(!m){const f=chFind(id);if(f&&f.si!==F.me)return chOthSheet(f)}if(!m){m=(C.aud||[]).find(x=>x.id===id);where='aud'}if(!m){m=C.fa.find(x=>x.id===id);where='fa'}if(!m)return;
  const exp=C.exp.some(x=>x.id===m.id),cap=s.cap===m.id,full=s.m.length>=34,off=F.phase==='off';
@@ -5726,6 +5733,7 @@ function chSheet(id){const C=F.ch,s=chSq(F.me);let m=s.m.find(x=>x.id===id),wher
  <div class="rb"><span>帶動</span>${chBar(m.chr,'#e8d48f')}<span>${Math.round(m.chr)}</span></div>
  ${where==='me'?`<div class="rb"><span>體力</span>${chBar(m.sta,m.sta<45?'#ff8a7f':'#5ee08a')}<span>${Math.round(m.sta)}</span></div>`:''}<dl class="kv"><dt>年資</dt><dd>${m.exp} 年</dd>${m.pot?`<dt>潛力</dt><dd>${grade(m.pot)}（${m.pot}）</dd>`:''}<dt>${where==='me'&&!exp?'合約':'要求'}</dt><dd>${where==='me'&&!exp?`${m.sal} 萬/月・剩 ${m.yrs} 年`:`${m.ask!=null?m.ask:m.sal} 萬/月・2 年`}</dd></dl>
  <p class="tip">人氣影響主場進場和周邊收入；舞蹈和帶動影響啦啦隊戰力。帶動高的成員會在比賽中帶應援口號。</p>
+ ${where==='me'&&off&&(C.grad||[]).includes(m.id)?`<p class="tip">🎓 她想從啦啦隊畢業，由你決定。</p><div class="two"><button class="btn" data-act="chGrS" data-id="${m.id}">慰留一年</button><button class="btn red" data-act="chGrG" data-id="${m.id}">讓她畢業</button></div>`:where==='me'&&m.exp>=3?`<button class="btn" style="width:100%;margin-top:8px" data-act="chGrA" data-id="${m.id}">🎓 讓她畢業…</button>`:''}
  ${where==='me'&&exp?`<button class="go" data-act="chRenew" data-id="${m.id}">續約 2 年（${m.ask} 萬/月）</button><button class="btn" style="width:100%;margin-top:8px" data-act="chLetGo" data-id="${m.id}">不續約</button>`:''}
  ${where==='me'&&m.rq?`<p class="tip">💬 她希望月薪從 ${m.sal} 萬調到 ${m.rq} 萬。</p><button class="go" data-act="chRaiseY" data-id="${m.id}">同意加薪（${m.rq} 萬/月）</button><button class="btn" style="width:100%;margin-top:8px" data-act="chRaiseN" data-id="${m.id}">拒絕（到期後她會離隊）</button>`:''}
  ${where==='me'?`<p class="tip" style="margin-top:8px">所屬小隊</p><div class="seg">${[0,1,2].map(k=>`<button class="${m.u===k?'on':''}" data-act="chUnit" data-id="${m.id}" data-v="${k}">${CH_UN[k]} 小隊</button>`).join('')}</div>`:''}
@@ -6468,6 +6476,8 @@ function act(a,d){
   case'chLv':F.ch[d.k]=+d.v;save();renderHub();return;
   case'chCap':chSq(F.me).cap=+d.id;$('sheet').hidden=true;save();renderHub();return;
   case'chRenewAll':{F.ch.exp.slice().forEach(x=>{const m=chSq(F.me).m.find(y=>y.id===x.id);if(m){m.sal=m.ask;m.yrs=2;m.ps=m.pop;delete m.ask}});F.ch.exp=[];toast('全部續約完成');save();renderHub();return}
+  case'chGrS':case'chGrG':{const L=d.id==='all'?chGrads():chSq(F.me).m.filter(x=>x.id===+d.id);L.forEach(a==='chGrS'?chGradStay:chGradGo);$('sheet').hidden=true;if(L.length)toast(a==='chGrS'?`🎀 ${L.length>1?L.length+' 位成員':L[0].n}留下來了`:`🎓 ${L.length>1?L.length+' 位成員':L[0].n}畢業了，會在主場舉辦畢業典禮`);save();renderHub();return}
+  case'chGrA':{const m=chSq(F.me).m.find(x=>x.id===+d.id);if(m)sheet(`<h2>讓${esc(m.n)}畢業？</h2><p class="sub">她會離開啦啦隊，之後不能復原。下一個主場會舉辦畢業典禮，進場和周邊收入會多一點。</p><button class="go" data-act="chGrG" data-id="${m.id}">確定畢業</button><button class="btn" style="width:100%;margin-top:8px" data-act="chM" data-id="${m.id}">先不要</button>`);return}
   case'chRenew':{const m=chSq(F.me).m.find(x=>x.id===+d.id);if(m){m.sal=m.ask;m.yrs=2;m.ps=m.pop;delete m.ask;F.ch.exp=F.ch.exp.filter(x=>x.id!==m.id)}$('sheet').hidden=true;save();renderHub();return}
   case'chLetGo':case'chRel':{const s=chSq(F.me),m=s.m.find(x=>x.id===+d.id);if(m){s.m=s.m.filter(x=>x!==m);F.ch.exp=F.ch.exp.filter(x=>x.id!==m.id);m.ask=chSal(m);m.from=s.n;F.ch.fa.push(m);if(s.cap===m.id&&s.m.length)s.cap=s.m.slice().sort((a,b)=>b.pop-a.pop)[0].id}$('sheet').hidden=true;save();renderHub();return}
   case'chSign':{const s=chSq(F.me),C=F.ch;let m=(C.aud||[]).find(x=>x.id===+d.id),src='aud';if(!m){m=C.fa.find(x=>x.id===+d.id);src='fa'}if(m&&s.m.length<34){if(src==='aud')C.aud=C.aud.filter(x=>x!==m);else C.fa=C.fa.filter(x=>x!==m);m.sal=m.ask!=null?m.ask:m.sal;m.yrs=2;m.ps=m.pop;m.sta=100;m.u=null;delete m.ask;delete m.from;s.m.push(m);chFix();news(`💃 ${m.n} 加入 ${s.n}`)}$('sheet').hidden=true;save();renderHub();return}
