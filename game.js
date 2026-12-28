@@ -614,10 +614,14 @@ function chPay(i){const s=chSq(i);return s?sum(s.m,m=>m.sal):0}
 const CH_LV=[0,15,35,60];
 /* ===== 球團設施：把多的現金變成長期好處；每級越來越貴，每年還要維護費（只有你的球隊有） ===== */
 const FAC={park:{n:'球場擴建',i:'🏟️',d:'門票和周邊收入',u:l=>l?`+${l*2}%`:'無加成'},gym:{n:'訓練中心',i:'🏋️',d:'春訓名額和效果',u:l=>`名額 ${6+l}・進步 +${l*8}%`},med:{n:'醫療中心',i:'🏥',d:'受傷機率',u:l=>l?`−${l*8}%`:'無加成'},sct:{n:'球探部門',i:'🔍',d:'每季球探次數',u:l=>`${8+l*2} 次`},stu:{n:'啦啦隊練習室',i:'💃',d:'每場休息恢復的體力、舞蹈成長',u:l=>`體力 +${10+l*2}・舞蹈成長 +${l*10}%`}},
- FAC_C=[2000,6000,20000,70000,250000],FAC_M=[0,60,150,350,800,1800];
+ FAC_C=[1500,4000,10000,25000,60000],FAC_M=[0,30,80,160,300,500];
 /* ===== 大型建設：新球場、二軍基地、國際邀請賽（花大錢的長期目標） ===== */
-const BIG_ST=[{n:'現在的球場',cap:50000,d:'最多 50,000 人'},{n:'旗艦球場',i:'🏟️',cap:62000,c:600000,y:1,up:9000,d:'座位 62,000 個，明年啟用'},{n:'寶島巨蛋',i:'🛸',cap:75000,c:1200000,y:2,up:20000,d:'座位 75,000 個，有屋頂，主場不怕風雨，兩年後啟用'}],
- BIG_FM=[{n:'還沒有基地',d:'沒有加成'},{n:'二軍基地',i:'🌱',c:80000,up:2000,d:'24 歲以下和二軍球員成長變快一點'},{n:'育成園區',i:'🏕️',c:200000,up:5000,d:'成長更快，新秀潛力有機會再往上'},{n:'世界級訓練基地',i:'🧬',c:450000,up:12000,d:'成長最快，受傷也恢復得比較快'}];
+const BIG_ST=[{n:'現在的球場',cap:50000,d:'最多 50,000 人'},{n:'旗艦球場',i:'🏟️',cap:62000,c:300000,y:1,up:4000,d:'座位 62,000 個，明年啟用'},{n:'寶島巨蛋',i:'🛸',cap:75000,c:700000,y:2,up:8000,d:'座位 75,000 個，有屋頂，主場不怕風雨，兩年後啟用'}],
+ BIG_FM=[{n:'還沒有基地',d:'沒有加成'},{n:'二軍基地',i:'🌱',c:50000,up:1000,d:'24 歲以下和二軍球員成長變快一點'},{n:'育成園區',i:'🏕️',c:120000,up:2500,d:'成長更快，新秀潛力有機會再往上'},{n:'世界級訓練基地',i:'🧬',c:250000,up:5000,d:'成長最快，受傷也恢復得比較快'}];
+/* 設施降價：之前用舊價格蓋的，把差額退回來（每個存檔一次） */
+function facRefund(){if(!F||F.fcv||!F.fin)return;F.fcv=1;if(F.cr)return;const O=[2000,6000,20000,70000,250000];let d=0;for(const k in FAC)for(let l=0;l<fac(k);l++)d+=O[l]-FAC_C[l];
+ const B=F.big;if(B){const st=B.q?B.q.to:B.st||0;[600000,1200000].forEach((c,i)=>{if(st>i)d+=c-BIG_ST[i+1].c});[80000,200000,450000].forEach((c,i)=>{if((B.fm||0)>i)d+=c-BIG_FM[i+1].c})}
+ if(d>0){F.fin.cash+=d;try{news(`🏗️ 設施和建設降價，之前多付的 ${(d/10000).toFixed(1)} 億已經退回`)}catch(e){}}}
 const bigO=()=>F.big||(F.big={st:0,fm:0,q:null,inv:null,H:[]}),capOf=()=>BIG_ST[F&&F.big&&!F.cr&&F.big.st||0].cap,bigFm=()=>F&&F.big&&!F.cr&&F.big.fm||0,bigUp=()=>F&&F.big&&!F.cr?(BIG_ST[F.big.st].up||0)+(BIG_FM[F.big.fm].up||0):0;
 function bigBuy(k){const B=bigO();if(k==='st'){if(B.q)return'新球場還在蓋';const x=BIG_ST[B.st+1];if(!x)return'已經是最高級的球場';if(F.fin.cash<x.c)return'現金不夠';F.fin.cash-=x.c;B.q={to:B.st+1,y:F.year+x.y+(F.phase==='off'?0:0)};news(`${x.i} 球團宣布興建「${x.n}」，投資 ${(x.c/10000).toFixed(0)} 億，預計 ${B.q.y} 年啟用`);F.fin.pop=clamp(F.fin.pop+2,0,100);return''}
  const x=BIG_FM[B.fm+1];if(!x)return'已經是最高級的基地';if(F.fin.cash<x.c)return'現金不夠';F.fin.cash-=x.c;B.fm++;news(`${x.i} 「${x.n}」啟用，投資 ${(x.c/10000).toFixed(0)} 億，年輕球員有更好的環境`);return''}
@@ -1457,10 +1461,12 @@ function epAlum(y,L){const a=F.teams[F.me].a,on=new Set(L.map(x=>x[0])),C=(F.alu
  let nb=L.filter(x=>!x[2]).length+out.length;while(nb<11&&bt.length){const o=bt.shift();out.push([o.x.id,o.x.n,0,'一壘',0,age(o.x),hd(o.x),o.v.map(n=>Math.round(n)),'',-2]);nb++}
  const pt=C.filter(x=>x.P&&x.t.outs>200).map(x=>{const t=x.t,ip=t.outs/3,q=(4.1-(t.er||0)*9/ip)*7,sp=ip/t.g>=3;return{x,sp,v:[146+q*.15,clamp(LGA.ct+q*.8+(3.2-(t.bb||0)*9/ip)*2.5,40,92),clamp(66+q+((t.k||0)*9/ip-7)*1.8,40,93),sp?76:42],q}}).sort((p,q)=>q.q-p.q);
  let ns=L.filter(x=>x[2]&&x[3]==='SP').length,nr=L.filter(x=>x[2]&&x[3]!=='SP').length;pt.forEach(o=>{if(o.sp?ns>=5:nr>=6)return;o.sp?ns++:nr++;out.push([o.x.id,o.x.n,1,o.sp?'SP':'RP',0,age(o.x),hd(o.x),o.v.map(n=>Math.round(n)),'',-2])});return out}
+/* 還在聯盟裡的投手用他真正的球種 */
+function findRp(id){for(const t of F.teams){const p=t.roster.find(q=>q.id===id||q.tw===id);if(p&&p.reps&&p.reps.length)return p.reps}return null}
 /* 組成可以比賽的球隊。y=0 是現在的球隊 */
 function epTeam(y,slot){const me=F.teams[F.me],h=y?F.history.find(x=>x.y===y):null,S=y&&F.tmS&&F.tmS[y];let L,d=[0,0];if(!y){L=epPack(me,1);const e=epDev();d=[e.b,e.p]}else if(S){L=S.L;d=S.d}else L=epFind(y);
- const W=F.w?LDV():0,R=[],un=[],num=5000000+slot*1000,mk=(x,k)=>{const P=x[2],v=x[7],p={id:-(num+k),oid:x[0],name:x[1],age:x[5],f:0,s:blankS(),ps:blankP(),lb:x[6]&1?'L':'R',lt:x[6]&2?'L':'R',lv:1,en:100,fm:0,inj:0,mood:70,yrs:1,sal:3,pot:60,ln:x[8]||'',un:x[9]===-1?1:0,al:x[9]===-2?1:0};
-  if(P){p.pos='P';p.role=x[3];p.vel=v[0];p.ctrl=v[1]-d[1];p.stuff=v[2]-d[1];p.sta=v[3];p.reps=['四縫線','滑球','變速球']}else{p.pos=x[3];p.pos2=(x[4]||[]).slice();p.con=v[0]-d[0];p.pow=v[1]-d[0];p.eye=v[2]-d[0];p.spd=v[3];p.def=clamp(v[4]-Math.max(0,d[0])*.7,40,95)}R.push(p)};
+ const W=F.w?LDV():0,R=[],un=[],num=5000000+slot*1000,mk=(x,k)=>{const P=x[2],v=x[7],p={id:-(num+k),oid:x[0],name:x[1],age:x[5],f:0,s:blankS(),ps:blankP(),lb:x[6]&1?'L':'R',lt:x[6]&2?'L':'R',lv:1,en:100,fm:0,inj:0,mood:70,yrs:1,sal:3,pot:60,ln:x[8]||'',un:x[9]===-1?1:0,al:x[9]===-2?1:0,rw:(!y||S&&!S.est)&&x[9]!==-1?v:null};
+  if(P){p.pos='P';p.role=x[3];p.vel=v[0];p.ctrl=v[1]-d[1];p.stuff=v[2]-d[1];p.sta=v[3];const q=PK.slice(1),z0=Math.abs((x[0]||0)*37+k*11+(y||0)*3);p.reps=['四縫線'];const RP=x[0]&&findRp(x[0]);if(RP)p.reps=RP.slice();else for(let i=0,h=z0;i<(x[3]==='SP'?3:2);i++){p.reps.push(q.splice(h%q.length,1)[0]);h=Math.floor(h/3)+5}}else{p.pos=x[3];p.pos2=(x[4]||[]).slice();p.con=v[0]-d[0];p.pow=v[1]-d[0];p.eye=v[2]-d[0];p.spd=v[3];p.def=clamp(v[4]-Math.max(0,d[0])*.7,40,95)}R.push(p)};
  L.forEach((x,k)=>mk(x,k));
  if(y&&!S)epAlum(y,L).forEach((x,k)=>mk(x,60+k));
  /* 缺人就補「佚名」：能力是聯盟平均上下，同一年每次都一樣 */
@@ -1477,19 +1483,40 @@ function epTeam(y,slot){const me=F.teams[F.me],h=y?F.history.find(x=>x.y===y):nu
  if(wp!=null){wp=clamp(wp,.15,.93);const tg=Math.log(wp/(1-wp))*EPK/2,sh=clamp((lb()-lp())/2,-4,4);for(let i=0;i<5;i++){const e=tg+sh-lb(),f=tg-sh-lp();bt.forEach(p=>['con','pow','eye'].forEach(k=>p[k]=clamp(p[k]+e,25,99)));q.forEach(p=>['ctrl','stuff'].forEach(k=>p[k]=clamp(p[k]+f,25,99)))}
   const df=av(bt,p=>p.def),sf=av(bt,p=>p.spd);bt.forEach(p=>{p.def=clamp(p.def+66+tg*.2-df,35,95);p.spd=clamp(p.spd+58+tg*.1-sf,25,97)});t.lv=[lb(),lp()]}
  R.forEach(p=>(p.pos==='P'?['vel','ctrl','stuff','sta']:['con','pow','eye','spd','def']).forEach(k=>p[k]=Math.round(p[k]+(W&&/con|pow|eye|ctrl|stuff/.test(k)?W:0))));
+ /* 畫面上看的能力（ov）用和球員卡一樣的標準：有紀錄的直接用當年的能力，推估的加上目前聯盟的平均水準 */
+ const e=epDev(),c=v=>clamp(Math.round(v),20,99);R.forEach(p=>{const v=p.rw,o=Object.assign({},p);if(p.pos==='P'){if(v){o.vel=v[0];o.ctrl=v[1];o.stuff=v[2];o.sta=v[3]}else{o.ctrl=c(p.ctrl-W+e.p);o.stuff=c(p.stuff-W+e.p)}}else if(v)['con','pow','eye','spd','def'].forEach((k,i)=>o[k]=v[i]);else{['con','pow','eye'].forEach(k=>o[k]=c(p[k]-W+e.b));o.def=c(p.def+Math.max(0,e.b)*.7)}p.ov=ovr(o);delete p.rw});
  autoLineup(t);autoRotation(t);fixRotation(t);return t}
-/* 系列賽：高種子（A）先主場，2-3-2 */
-function epSeries(A,B,bo=7,nm=''){const w=[0,0],need=(bo+1)/2,g=[],pt=[new Map(),new Map()],HM=[1,1,0,0,0,1,1];A.rotIdx=B.rotIdx=0;
- while(w[0]<need&&w[1]<need){const k=g.length,ah=HM[k%7],T=ah?[B,A]:[A,B];[A,B].forEach(t=>{t.roster.forEach(p=>{p.en=100;p.inj=0});t.rotIdx=k});let R,n=0;do{R=simTemp(T[0],T[1])}while(R.runs[0]===R.runs[1]&&++n<20);if(R.runs[0]===R.runs[1])R.runs[1]++;
-  const box=tmBox(T,`${nm?nm+'・':''}第 ${k+1} 戰`,R);box.y='';const ra=R.runs[ah?1:0],rb=R.runs[ah?0:1];w[ra>rb?0:1]++;g.push({r:[ra,rb],box});
-  [0,1].forEach(s=>{const M=pt[ah?1-s:s],add=(p,v,f)=>{const o=M.get(p.id)||{n:p.name,v:0,ab:0,h:0,hr:0,rbi:0,o:0,er:0,k:0,w:0,sv:0,P:0};o.v+=v;f(o);M.set(p.id,o)};
-   R.box[s].forEach(x=>add(x.p,x.h+x.hr*2.2+x.rbi*.8+x.bb*.3,o=>{o.ab+=x.ab;o.h+=x.h;o.hr+=x.hr;o.rbi+=x.rbi}));const dc=judge(R)||[];R.used[s].forEach(u=>add(u.p,u.outs/3*.8+u.k*.25-u.er*1.3+(u===dc[0]?2:0)+(u.sv?1.5:0),o=>{o.P=1;o.o+=u.outs;o.er+=u.er;o.k+=u.k;if(u===dc[0])o.w++;if(u.sv)o.sv++}))})}
- const W=w[0]>w[1]?0:1,m=[...pt[W].values()].sort((a,b)=>b.v-a.v)[0];return{a:A.y,b:B.y,w,W,g,mvp:m?{n:m.n,l:m.P?`${m.w} 勝${m.sv?` ${m.sv} 救援`:''}・${Math.floor(m.o/3)}.${m.o%3} 局・責失 ${m.er}・${m.k} 三振`:`${m.ab} 打數 ${m.h} 安・${m.hr} 轟・${m.rbi} 打點`}:null}}
+/* 詳細成績存成精簡格式，看的時候再展開（一次爭霸賽最多 49 場） */
+const epZip=b=>({r:b.runs,l:b.line.map(x=>x.map(v=>v==null?'':v)),b:b.bat.map(L=>L.map(x=>[x.n,x.pos,x.ab,x.h,x.d2,x.d3,x.hr,x.rbi,x.bb,x.k])),p:b.pit.map(L=>L.map(x=>[x.n,x.o,x.h,x.er,x.bb,x.k,x.dec]))});
+function epUnzip(z,T,d){return{tn:T,y:'',d,runs:z.r,line:z.l,bat:z.b.map(L=>L.map(x=>({n:x[0],id:0,pos:x[1],ab:x[2],h:x[3],d2:x[4],d3:x[5],hr:x[6],rbi:x[7],bb:x[8],k:x[9]}))),pit:z.p.map(L=>L.map(x=>({n:x[0],id:0,o:x[1],h:x[2],er:x[3],bb:x[4],k:x[5],dec:x[6]})))}}
+/* 系列賽七戰四勝：勝率高的（a）先主場，2-3-2。一場一場打，可以自己打也可以模擬 */
+const EPHM=[1,1,0,0,0,1,1],epCmp=y=>y?epWp(F.history.find(x=>x.y===y)||{w:0,l:1}):-1,epTc={};
+const epNew=(a,b,nm)=>epCmp(b)>epCmp(a)?epNew(b,a,nm):{a,b,nm,w:[0,0],g:[],W:null,pt:[{},{}]};
+function epTm(y,sl){const k=y+'|'+sl+'|'+F.year+'|'+F.day+'|'+F.phase;if(epTc.F!==F){for(const q in epTc)delete epTc[q];epTc.F=F}return epTc[k]=epTc[k]||epTeam(y,sl)}
+/* 下一場的兩隊 [客, 主]，體力和輪值都整理好 */
+function epPair(S){const n=S.g.length,A=epTm(S.a,0),B=epTm(S.b,1);[A,B].forEach(t=>{t.roster.forEach(p=>{p.en=100;p.inj=0;p.fm=0});t.rotIdx=n});return EPHM[n]?[B,A]:[A,B]}
+function epStep(S,res){if(S.W!=null)return;const n=S.g.length,ah=EPHM[n],T=epPair(S);let R=res,c=0;if(!R)do{R=simTemp(T[0],T[1])}while(R.runs[0]===R.runs[1]&&++c<20);if(R.runs[0]===R.runs[1])R.runs[ah?1:0]++;
+ const z=epZip(tmBox(T,'',R)),ra=R.runs[ah?1:0],rb=R.runs[ah?0:1];S.w[ra>rb?0:1]++;S.g.push({r:[ra,rb],z,me:res?1:0});const dc=judge(R)||[];
+ [0,1].forEach(s=>{const M=S.pt[ah?1-s:s],add=(p,v,f)=>{const o=M[p.id]||(M[p.id]={n:p.name,v:0,ab:0,h:0,hr:0,rbi:0,o:0,er:0,k:0,w:0,sv:0,P:0});o.v+=v;f(o)};
+  R.box[s].forEach(x=>add(x.p,x.h+x.hr*2.2+x.rbi*.8+x.bb*.3,o=>{o.ab+=x.ab;o.h+=x.h;o.hr+=x.hr;o.rbi+=x.rbi}));R.used[s].forEach(u=>add(u.p,u.outs/3*.8+u.k*.25-u.er*1.3+(u===dc[0]?2:0)+(u.sv?1.5:0),o=>{o.P=1;o.o+=u.outs;o.er+=u.er;o.k+=u.k;if(u===dc[0])o.w++;if(u.sv)o.sv++}))});
+ if(Math.max(...S.w)>=4){S.W=S.w[0]>S.w[1]?0:1;const m=Object.values(S.pt[S.W]).sort((a,b)=>b.v-a.v)[0];S.mvp=m?{n:m.n,l:m.P?`${m.w} 勝${m.sv?` ${m.sv} 救援`:''}・${Math.floor(m.o/3)}.${m.o%3} 局・責失 ${m.er}・${m.k} 三振`:`${m.ab} 打數 ${m.h} 安・${m.hr} 轟・${m.rbi} 打點`}:null;delete S.pt}}
+const epSim=S=>{let g=0;while(S.W==null&&g++<7)epStep(S)};
 /* 參賽資格：冠軍球季優先，再比勝率 */
 const epSeeds=n=>F.history.filter(h=>h.w+h.l>20).sort((a,b)=>(b.champ===F.me)-(a.champ===F.me)||epWp(b)-epWp(a)||b.y-a.y).slice(0,n).sort((a,b)=>epWp(b)-epWp(a)||b.y-a.y).map(h=>h.y);
-function epCup(){epKeep();const N=F.history.length>=8?8:F.history.length>=4?4:2,S=epSeeds(N);if(S.length<N||N<2)return null;const T=S.map((y,i)=>epTeam(y,i)),seed=t=>T.indexOf(t),rd=[];let C=N===8?[0,7,3,4,2,5,1,6]:N===4?[0,3,1,2]:[0,1];C=C.map(i=>T[i]);
- while(C.length>1){const nm=C.length===8?'八強':C.length===4?'四強':'總決賽',R=[],nx=[];for(let i=0;i<C.length;i+=2){const[a,b]=seed(C[i])<seed(C[i+1])?[C[i],C[i+1]]:[C[i+1],C[i]],s=epSeries(a,b,7,nm);R.push(s);nx.push(s.W?b:a)}rd.push({nm,R});C=nx}
- const f=rd[rd.length-1].R[0],win=f.W?f.b:f.a;F.ep=F.ep||{H:[]};F.ep.H.unshift({at:F.year,y:win,r:f.W?f.a:f.b,s:f.w.slice().sort((a,b)=>b-a).join('-'),m:f.mvp?f.mvp.n:''});F.ep.H.length=Math.min(F.ep.H.length,20);return{S,rd,win}}
+/* 可以參賽的球季（0 是現在的球隊）、可以辦的規模 */
+const epPool=()=>F.history.filter(h=>h.w+h.l>20).map(h=>h.y).sort((a,b)=>b-a),epSizes=()=>{const n=epPool().length+1;return[8,4,2].filter(x=>x<=n)};
+/* 排對戰表：top 照隊史排名（1 對 8、4 對 5、3 對 6、2 對 7），rnd 隨機抽 */
+function epDraw(mode,N){if(mode==='rnd'){const L=[0,...epPool()];for(let i=L.length-1;i>0;i--){const j=rint(i+1);[L[i],L[j]]=[L[j],L[i]]}return L.slice(0,N)}
+ const L=epSeeds(N);if(L.length<N)L.push(0);return(N===8?[0,7,3,4,2,5,1,6]:N===4?[0,3,1,2]:[0,1]).map(i=>L[i])}
+const EPR={8:'八強',4:'四強',2:'總決賽'};
+function epStart(L){epKeep();const R=[];for(let i=0;i<L.length;i+=2)R.push(epNew(L[i],L[i+1],EPR[L.length]));F.epc={y:F.year,n:L.length,rd:[{nm:EPR[L.length],R}],win:null}}
+/* 這一輪都打完就排下一輪；總決賽打完記進紀錄 */
+function epAdv(){const C=F.epc;if(!C||C.win!=null)return;const r=C.rd[C.rd.length-1];if(r.R.some(s=>s.W==null))return;const nx=r.R.map(s=>s.W?s.b:s.a);
+ if(nx.length>1){const R=[];for(let i=0;i<nx.length;i+=2)R.push(epNew(nx[i],nx[i+1],EPR[nx.length]));C.rd.push({nm:EPR[nx.length],R});return}
+ const f=r.R[0];C.win=nx[0];F.ep=F.ep||{H:[]};F.ep.H.unshift({at:F.year,y:C.win||F.year,r:(f.W?f.a:f.b)||F.year,s:f.w.slice().sort((a,b)=>b-a).join('-'),m:f.mvp?f.mvp.n:''});F.ep.H.length=Math.min(F.ep.H.length,20)}
+/* 整個跑完（測試也用） */
+function epCup(){const N=epSizes()[0];if(N<2||epSeeds(N).length<N)return null;epStart(epDraw('top',N));epRun(9);const C=F.epc;return{S:epSeeds(N),rd:C.rd,win:C.win}}
+function epRun(n){while(n-->0&&F.epc.win==null){F.epc.rd[F.epc.rd.length-1].R.forEach(epSim);epAdv()}}
 /* 補回舊存檔漏記的年度 MVP（從歷年戰績紀錄找回） */
 function honBackfill(){if(!F||!F.history)return;const by={};const add=(n,o)=>(by[n]=by[n]||[]).push(o);
  F.teams.forEach(t=>t.roster.forEach(p=>add(p.name,p)));(F.fa||[]).concat(F.os||[]).forEach(p=>add(p.name,p));(F.hof||[]).forEach(x=>add(x.name,x));
@@ -1961,7 +1988,7 @@ function faStatFix(){if(!F||F.phase==='off')return;const same=(a,b)=>!!(a&&b)&&(
 /* 存檔重新載入後，到期名單和隊伍裡的成員會變成兩份資料，重新接回同一份；也清掉市場上重複的人 */
 function chLink(){const C=F.ch;if(!C||!C.sq)return;const me=C.sq[F.me],on=new Set(C.sq.flatMap(s=>s.m.map(m=>m.id)));if(!me)return;C.exp=(C.exp||[]).map(x=>me.m.find(m=>m.id===x.id)).filter(m=>m&&m.yrs<=0);
  if(F.phase==='off')me.m.forEach(m=>{if(m.yrs<=0&&!C.exp.includes(m)){if(m.ask==null)m.ask=chSal(m);C.exp.push(m)}});C.fa=(C.fa||[]).filter(m=>!on.has(m.id))}
-function rebuildNames(){if(F&&F.teams){fixRefs();normAll();osFixAll();osTmAll();faStatFix();chInit();chLink();coInit();try{spFix()}catch(e){}try{hofVet()}catch(e){}}NAMES.clear();allPlayers().forEach(x=>NAMES.add(x.p.name));(F.fa||[]).forEach(p=>NAMES.add(p.name));(F.os||[]).forEach(p=>NAMES.add(p.name));(F.alum||[]).forEach(a=>NAMES.add(a.n));(F.hof||[]).forEach(x=>NAMES.add(x.name));if(F.mid)F.mid.pool.forEach(p=>NAMES.add(p.name))}
+function rebuildNames(){if(F&&F.teams){fixRefs();normAll();osFixAll();osTmAll();faStatFix();chInit();chLink();coInit();try{spFix()}catch(e){}try{hofVet()}catch(e){}try{facRefund()}catch(e){}}NAMES.clear();allPlayers().forEach(x=>NAMES.add(x.p.name));(F.fa||[]).forEach(p=>NAMES.add(p.name));(F.os||[]).forEach(p=>NAMES.add(p.name));(F.alum||[]).forEach(a=>NAMES.add(a.n));(F.hof||[]).forEach(x=>NAMES.add(x.name));if(F.mid)F.mid.pool.forEach(p=>NAMES.add(p.name))}
 function fillMin(){const t=F.teams[F.me];let n=0;const cnt=()=>t.roster.filter(p=>!isP(p)).length;
  while(actOf(t).filter(p=>!isP(p)).length<10){const p=genPlayer('B',rnd(.25,.35),23+rint(7),0);p.sal=3;p.yrs=1;place(t,p);t.roster.push(p);n++;if(p.lv===2)break}
  while(actOf(t).filter(isP).length<10){const p=genPlayer(Math.random()<.5?'SP':'RP',rnd(.25,.35),23+rint(7),0);p.sal=3;p.yrs=1;place(t,p);t.roster.push(p);n++;if(p.lv===2)break}
@@ -5203,7 +5230,7 @@ function showTitle(){setTimeout(()=>heroGo(),50);hideOv();$('hub').hidden=true;$
  if(F&&(F.cr||F.w)){if(F.w&&WS.t)wSaveDo();F=null}try{wTitle()}catch(e){}const s=F||loadSave();try{crTitle()}catch(e){}if(s&&!F){F=s;rebuildNames();honBackfill()}
  $('mCont').hidden=!F;if(F){const r=recAll(F.me);$('mContInfo').textContent=`${F.teams[F.me].n}・${F.year} 球季・${r.w}勝${r.l}敗${F.fired?'（已被開除）':''}`}
  $('home').hidden=false;cloudUI()}
-function showHub(){if(showHub.F!==F){showHub.F=F;U.tt=U.rv=U.et=U.wt=U.chEdS=U.epc=U.epv=null;try{epKeep()}catch(e){console.warn('陣容紀錄',e)}U.give=[];U.get=[];U.gp=[];U.rp=[];U.err='';U.msg=''}heroGo();hideOv();G=null;$('gameView').hidden=true;$('hub').hidden=false;U.sel=null;renderHub();window.scrollTo(0,0);try{achToast()}catch(e){}}
+function showHub(){if(showHub.F!==F){showHub.F=F;U.tt=U.rv=U.et=U.wt=U.chEdS=U.eps=U.epv=null;try{epKeep()}catch(e){console.warn('陣容紀錄',e)}U.give=[];U.get=[];U.gp=[];U.rp=[];U.err='';U.msg=''}heroGo();hideOv();G=null;$('gameView').hidden=true;$('hub').hidden=false;U.sel=null;renderHub();window.scrollTo(0,0);try{achToast()}catch(e){}}
 function renderFrNew(){
  $('fSet').innerHTML=[[1,'仿真中職（諧音名字）'],[0,'虛構（隨機產生）']].map(([v,n])=>`<button class="${U.fr.set===v?'on':''}" data-act="frSet" data-v="${v}">${n}</button>`).join('');
  $('fSetTip').textContent=U.fr.set?'六隊參考 2026 年中職各隊的主力球員，名字改成諧音，能力值是依成績大致估算的，可以在編輯器自己調整。':'每次都會隨機產生全新的虛構球隊和球員。';
@@ -5230,8 +5257,9 @@ function engineResult(g){g.teams.forEach((t,s)=>{t.pit[t.pi].xl=g.runs[s]-g.runs
  const ev=(g.ev||[]).map(e=>({s:e.s,n:e.n,pf:M[1-e.s].get(e.pf),pb:M[e.s].get(e.pb)})).filter(e=>e.pf&&e.pb);return{mine:1,runs:g.runs.slice(),ev,
  used,
  line:g.line.map(l=>l.slice()),box:g.teams.map(t=>t.bat.concat(t.out||[]).filter(e=>e.ref).map(e=>({p:e.ref,pos:e.pos,pa:e.ab+e.bb+(e.hbp||0),ab:e.ab,h:e.h,d2:e.d2||0,d3:e.d3||0,hr:e.hr,rbi:e.rbi,bb:e.bb,k:e.k,hbp:e.hbp||0}))),fg:g.fgL||[]}}
-function recordMine(fr,res){if(fr.kind==='asg'){LIVE={res};try{asgPlay()}finally{LIVE=null}save();return}if(fr.kind==='cup'){try{wCupStep(res)}finally{LIVE=null}save();return}if(fr.kind==='inv'){if(LIVE&&LIVE.inv)LIVE.res=res;else LIVE=null;try{invPlay()}finally{LIVE=null}save();return}if(fr.kind==='nt'){if(LIVE&&LIVE.nt)LIVE.res=res;else LIVE=null;try{ntStep()}finally{LIVE=null}save();return}if(fr.kind==='season'){finishGame(fr.a,fr.h,res,'season');advanceSeasonDay(true)}else poResult(res,fr.a,fr.h);save()}
+function recordMine(fr,res){if(fr.kind==='ep'){LIVE=null;epLiveEnd(fr,res);return}if(fr.kind==='asg'){LIVE={res};try{asgPlay()}finally{LIVE=null}save();return}if(fr.kind==='cup'){try{wCupStep(res)}finally{LIVE=null}save();return}if(fr.kind==='inv'){if(LIVE&&LIVE.inv)LIVE.res=res;else LIVE=null;try{invPlay()}finally{LIVE=null}save();return}if(fr.kind==='nt'){if(LIVE&&LIVE.nt)LIVE.res=res;else LIVE=null;try{ntStep()}finally{LIVE=null}save();return}if(fr.kind==='season'){finishGame(fr.a,fr.h,res,'season');advanceSeasonDay(true)}else poResult(res,fr.a,fr.h);save()}
 function finishInteractive(g){const fr=g.fr,res=engineResult(g);G=null;if(F.cr){crDone(g,res);return}if(fr.kind==='farm'){farmDone(g,res);return}recordMine(fr,res);showHub();
+ if(fr.kind==='ep'){epSrSheet(fr.k);return}
  if(fr.kind==='asg'){const A=F.asg,x=A&&A.g&&A.g[A.g.length-1];if(x&&x.bx)boxSheet(x.bx)}else if(fr.kind==='inv'){const V=invOn(),x=V&&V.g[V.st===2?2:0];if(x&&x.box)boxSheet(x.box)}else if(fr.kind==='cup'){if(F.w.cup.box)boxSheet(F.w.cup.box)}else if(fr.kind==='nt'){const N=F.nt,x=N&&N.games&&N.games[N.games.length-1];if(x&&x.box)boxSheet(x.box)}else boxSheet(F.lastBid)}
 /* 明星賽、國際賽親自上場：臨時球隊先放進 F.teams 轉成比賽用的球隊，再拿出來 */
 function liveTemp(tA,tB,user,fr,maxInn){const k=F.teams.length;let ea,eb;F.teams.push(tA,tB);try{ea=engineTeamFr(tA);eb=engineTeamFr(tB)}finally{F.teams.length=k}
@@ -6137,32 +6165,53 @@ function dalBtns(){const el=$('dalB');if(!el)return;const on=G&&!userBat()&&!G.p
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-dal]');if(!b||!G||userBat())return;e.preventDefault();e.stopPropagation();G.dal=G.dal||[0,0];G.dal[G.user]=b.dataset.dal;dalBtns()},true);
 
 /* ===== 王朝回顧、年度海報、退役背號、球團名人堂 ===== */
-/* 歷代最強隊：8 強爭霸、自選兩年對戰、當年陣容 */
-const epN=y=>y?`${y} 年`:'現在',epHw=y=>{const h=F.history.find(x=>x.y===y);return h?`${h.w} 勝 ${h.l} 敗${h.champ===F.me?' 🏆':''}`:''};
-function epPane(){const n=F.history.length;if(F.cr)return'';const L=F.ep&&F.ep.H||[],c={};L.forEach(x=>c[x.y]=(c[x.y]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]||b-a)[0];
- return`<div class="pane"><h3>👑 歷代最強隊</h3>${n<2?'<p class="tip">打完兩個球季後，就能讓不同年代的球隊互打，看哪一年最強。</p>':`<p class="tip">讓不同年代的球隊互打。每隊都依當年勝率換算成同一個標準；現在的球隊打滿 25 場前用去年的勝率。進過 8 強的陣容會永久保存。不影響正式戰績。</p>${L.length?`<p>最近一次：<b>${L[0].y} 年</b> 以 ${L[0].s} 擊敗 ${L[0].r} 年奪冠${L[0].m?`，MVP ${esc(L[0].m)}`:''}${L.length>1?`<br><small>最近 ${L.length} 次裡，${top} 年拿最多次冠軍（${c[top]} 次）</small>`:''}</p>`:''}<button class="go" style="width:100%" data-act="epCup">🏆 ${n>=8?'8':n>=4?'4':'2'} 強爭霸</button><button class="btn" style="width:100%;margin-top:8px" data-act="epVs">⚔️ 自選兩年對戰</button>`}</div>`}
-function epCupSheet(){const C=U.epc;if(!C)return;const k=C.rd.length,f=C.rd[k-1].R[0];
- sheet(`<h2>👑 最強的是 ${C.win} 年！</h2><p class="sub">${epHw(C.win)}・總決賽 ${Math.max(...f.w)}-${Math.min(...f.w)} 擊敗 ${f.W?f.a:f.b} 年</p>${f.mvp?`<p>總決賽 MVP：<b>${esc(f.mvp.n)}</b><br><small>${esc(f.mvp.l)}</small></p>`:''}
- ${C.rd.slice().reverse().map((r,i)=>`<h3>${r.nm}</h3>${r.R.map((s,j)=>epRow(s,`${k-1-i}-${j}`)).join('')}`).join('')}<p class="tip">點一組可以看每場比分和詳細成績。</p>
- <button class="go" data-act="epCup">再打一次</button><button class="btn" style="width:100%;margin-top:8px" data-act="close">關閉</button>`)}
-const epRow=(s,k)=>`<button class="pr" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)" data-act="epSr" data-v="${k}"><span class="nm" style="${s.W?'opacity:.6':''}"><b>${epN(s.a)}</b><small>${epHw(s.a)}</small></span><b style="font:700 22px Oswald,sans-serif;padding:0 10px">${s.w[0]} : ${s.w[1]}</b><span class="nm" style="text-align:right;${s.W?'':'opacity:.6'}"><b>${epN(s.b)}</b><small>${epHw(s.b)}</small></span></button>`;
-const epGet=k=>k==='vs'?U.epv&&U.epv.s:(()=>{const[i,j]=String(k).split('-').map(Number);return U.epc&&U.epc.rd[i]&&U.epc.rd[i].R[j]})();
-function epSrSheet(k){const s=epGet(k);if(!s)return;const w=s.W?s.b:s.a;sheet(`<h2>${epN(s.a)} <span style="font-family:Oswald">${s.w[0]} : ${s.w[1]}</span> ${epN(s.b)}</h2><p class="sub">${w?w+' 年':'現在'}的球隊拿下系列賽</p>${s.mvp?`<p>系列賽 MVP：<b>${esc(s.mvp.n)}</b><br><small>${esc(s.mvp.l)}</small></p>`:''}
- ${s.g.map((g,i)=>`<button class="pr" style="grid-template-columns:auto minmax(0,1fr) auto" data-act="epBx" data-v="${k}" data-i="${i}"><span class="no" style="width:auto;min-width:56px;font-size:13px">第 ${i+1} 戰</span><span class="nm"><b>${epN(g.r[0]>g.r[1]?s.a:s.b)}贏</b></span><span class="rt" style="font:700 18px Oswald,sans-serif">${g.r[0]} : ${g.r[1]} ›</span></button>`).join('')}
+/* 歷代最強隊：排對戰、自己打或模擬、Box Score、當年陣容 */
+const epN=y=>y?`${y} 年`:'現在',epHw=y=>{const h=F.history.find(x=>x.y===y);return h?`${h.w} 勝 ${h.l} 敗${h.champ===F.me?' 🏆':''}`:y?'':'現在的球隊'};
+function epPane(){if(F.cr)return'';const n=epPool().length,L=F.ep&&F.ep.H||[],c={},C=F.epc,V=F.epv;L.forEach(x=>c[x.y]=(c[x.y]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]||b-a)[0],on=C&&C.win==null;
+ return`<div class="pane"><h3>👑 歷代最強隊</h3>${n<1?'<p class="tip">打完一個球季後，就能讓不同年代的球隊互打，看哪一年最強。</p>':`<p class="tip">讓不同年代的球隊互打，可以自己上場或讓電腦模擬。每隊都依當年勝率換算成同一個標準；現在的球隊打滿 25 場前用去年的勝率。進過 8 強的陣容會永久保存。不影響正式戰績。</p>${L.length?`<p>最近一次：<b>${L[0].y} 年</b> 以 ${L[0].s} 擊敗 ${L[0].r} 年奪冠${L[0].m?`，MVP ${esc(L[0].m)}`:''}${L.length>1?`<br><small>最近 ${L.length} 次裡，${top} 年拿最多次冠軍（${c[top]} 次）</small>`:''}</p>`:''}
+ ${on?`<button class="go" style="width:100%" data-act="epBr">▶ 繼續爭霸賽（${C.rd[C.rd.length-1].nm}）</button><button class="btn" style="width:100%;margin-top:8px" data-act="epSet">🔄 重新排一次爭霸賽</button>`:`<button class="go" style="width:100%" data-act="epSet">🏆 舉辦 ${epSizes()[0]} 強爭霸</button>${C?'<button class="btn" style="width:100%;margin-top:8px" data-act="epBr">📋 看上次的結果和 Box Score</button>':''}`}
+ ${V&&V.W==null?`<button class="btn" style="width:100%;margin-top:8px" data-act="epSr" data-v="vs">▶ 繼續 ${epN(V.a)} 對 ${epN(V.b)}（${V.w[0]}:${V.w[1]}）</button>`:''}<button class="btn" style="width:100%;margin-top:8px" data-act="epVs">⚔️ 自選兩年對戰</button>`}</div>`}
+const epSel=(v,at)=>`<select ${at} style="width:100%;min-height:46px;border-radius:10px;border:1px solid #3b5a4a;background:#0d1512;color:#fff;font-size:16px;padding:0 8px"><option value="0" ${v?'':'selected'}>現在的球隊</option>${epPool().map(y=>`<option value="${y}" ${v===y?'selected':''}>${y} 年・${epHw(y)}</option>`).join('')}</select>`;
+/* 排對戰表 */
+function epSetSheet(){const Z=epSizes(),S=U.eps=U.eps||{m:'top',n:Z[0]};if(!Z.includes(S.n))S.n=Z[0];if(!S.L||S.L.length!==S.n)S.L=epDraw(S.m==='rnd'?'rnd':'top',S.n);const dup=new Set(S.L).size<S.L.length;
+ sheet(`<h2>🏆 排 ${S.n} 強對戰</h2><div class="seg">${[['me','自己排'],['top','電腦排：最強'],['rnd','電腦排：隨機']].map(([v,n])=>`<button class="${S.m===v?'on':''}" data-act="epSm" data-v="${v}">${n}</button>`).join('')}</div>
+ ${Z.length>1?`<div class="seg" style="margin-top:8px">${Z.map(z=>`<button class="${S.n===z?'on':''}" data-act="epSn" data-v="${z}">${z===2?'直接總決賽':z+' 強'}</button>`).join('')}</div>`:''}
+ <p class="tip">${S.m==='me'?'每一組選兩隊。第 1、2 組的贏家在下一輪碰頭，第 3、4 組也是。':S.m==='top'?'隊史最強的球季參賽，最強的先碰第 8 名。':'從所有球季隨機抽，按「重抽」可以再抽一次。'}</p>
+ ${Array.from({length:S.n/2},(_,i)=>`<h3>${S.n===2?'總決賽':`第 ${i+1} 組`}</h3>${S.m==='me'?`${epSel(S.L[i*2],`data-eps="${i*2}" aria-label="第 ${i+1} 組第一隊"`)}<p style="text-align:center;margin:4px 0">對</p>${epSel(S.L[i*2+1],`data-eps="${i*2+1}" aria-label="第 ${i+1} 組第二隊"`)}`:epVsRow(S.L[i*2],S.L[i*2+1])}`).join('')}
+ <p class="err" id="epE" ${dup?'':'hidden'}>有球隊重複了，請換一隊</p><button class="go" style="margin-top:12px" data-act="epGoC">開始</button>${S.m==='top'?'':`<button class="btn" style="width:100%;margin-top:8px" data-act="epSh">${S.m==='rnd'?'🎲 重抽':'🎲 把這些隊打散重排'}</button>`}<button class="btn" style="width:100%;margin-top:8px" data-act="close">取消</button>`)}
+const epVsRow=(a,b)=>`<div class="pr" style="cursor:default;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)"><span class="nm"><b>${epN(a)}</b><small>${epHw(a)}</small></span><b style="padding:0 10px">對</b><span class="nm" style="text-align:right"><b>${epN(b)}</b><small>${epHw(b)}</small></span></div>`;
+function epCupSheet(){const C=F.epc;if(!C)return;const k=C.rd.length,done=C.win!=null,f=C.rd[k-1].R[0];
+ sheet(`${done?`<h2>👑 最強的是${C.win?` ${C.win} 年`:'現在的球隊'}！</h2><p class="sub">${epHw(C.win)}・總決賽 ${Math.max(...f.w)}-${Math.min(...f.w)} 擊敗 ${epN(f.W?f.a:f.b)}</p>${f.mvp?`<p>總決賽 MVP：<b>${esc(f.mvp.n)}</b><br><small>${esc(f.mvp.l)}</small></p>`:''}`:`<h2>🏆 歷代爭霸賽</h2><p class="sub">現在是${C.rd[k-1].nm}，七戰四勝。點一組可以自己打、模擬，或看 Box Score。</p>`}
+ ${C.rd.slice().reverse().map((r,i)=>`<h3>${r.nm}</h3>${r.R.map((s,j)=>epRow(s,`${k-1-i}-${j}`)).join('')}`).join('')}
+ ${done?'<p class="tip">點一組可以看每場的 Box Score。</p><button class="go" data-act="epSet">再辦一次</button>':`<button class="go" style="margin-top:12px" data-act="epRn" data-n="1">⏩ 模擬完${C.rd[k-1].nm}</button>${C.rd[k-1].R.length>1?'<button class="btn" style="width:100%;margin-top:8px" data-act="epRn" data-n="9">⏭️ 直接模擬到冠軍</button>':''}`}<button class="btn" style="width:100%;margin-top:8px" data-act="close">關閉</button>`)}
+const epRow=(s,k)=>{const o=x=>s.W!=null&&s.W!==x?'opacity:.6':'';return`<button class="pr" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)" data-act="epSr" data-v="${k}"><span class="nm" style="${o(0)}"><b>${epN(s.a)}</b><small>${epHw(s.a)}</small></span><b style="text-align:center;font:700 22px Oswald,sans-serif;padding:0 10px">${s.w[0]} : ${s.w[1]}<small style="display:block;font:500 11px 'Noto Sans TC',sans-serif;color:var(--mut,#9db3a7)">${s.W!=null?'看成績 ›':s.g.length?'進行中 ›':'還沒打 ›'}</small></b><span class="nm" style="text-align:right;${o(1)}"><b>${epN(s.b)}</b><small>${epHw(s.b)}</small></span></button>`};
+const epGet=k=>k==='vs'?F.epv:(()=>{const[i,j]=String(k).split('-').map(Number);return F.epc&&F.epc.rd[i]&&F.epc.rd[i].R[j]})();
+function epSrSheet(k){const s=epGet(k);if(!s)return;const w=s.W?s.b:s.a,n=s.g.length,on=s.W==null;
+ sheet(`<h2>${epN(s.a)} <span style="font-family:Oswald">${s.w[0]} : ${s.w[1]}</span> ${epN(s.b)}</h2><p class="sub">${esc(s.nm||'')}${s.nm?'・':''}${on?`七戰四勝，下一場第 ${n+1} 戰在${(y=>y?' '+y+' 年':'現在')(EPHM[n]?s.a:s.b)}的主場`:`${w?w+' 年':'現在'}的球隊拿下系列賽`}</p>${s.mvp?`<p>系列賽 MVP：<b>${esc(s.mvp.n)}</b><br><small>${esc(s.mvp.l)}</small></p>`:''}
+ ${on?`<h3>🎮 第 ${n+1} 戰自己打，帶哪一隊？</h3><div class="two"><button class="go" style="margin:0" data-act="epLv" data-v="${k}" data-u="0">${epN(s.a)}</button><button class="go" style="margin:0" data-act="epLv" data-v="${k}" data-u="1">${epN(s.b)}</button></div><div class="two" style="margin-top:8px"><button class="btn" data-act="epS1" data-v="${k}">模擬這一場</button><button class="btn" data-act="epSa" data-v="${k}">模擬完這組</button></div>`:''}
+ ${n?`<h3>每場成績（點進去看 Box Score）</h3>`:''}${s.g.map((g,i)=>`<button class="pr" style="grid-template-columns:auto minmax(0,1fr) auto" data-act="epBx" data-v="${k}" data-i="${i}"><span class="no" style="width:auto;min-width:56px;font-size:13px">第 ${i+1} 戰</span><span class="nm"><b>${epN(g.r[0]>g.r[1]?s.a:s.b)}贏　${g.r[0]} : ${g.r[1]}</b><small>${g.me?'🎮 自己打的':'電腦模擬'}</small></span><span class="rt" style="font-size:13px;white-space:nowrap">Box Score ›</span></button>`).join('')}
  <div class="two" style="margin-top:12px"><button class="btn" data-act="epRo" data-y="${s.a}" data-v="${k}">${epN(s.a)}陣容</button><button class="btn" data-act="epRo" data-y="${s.b}" data-v="${k}">${epN(s.b)}陣容</button></div>
- ${k==='vs'?'<button class="go" style="margin-top:10px" data-act="epGo">再打一次</button>':''}<button class="btn" style="width:100%;margin-top:8px" data-act="${k==='vs'?'epVs':'epBr'}">返回</button>`)}
-function epBox(k,i){const s=epGet(k);if(!s||!s.g[i])return;boxSheet(s.g[i].box);const B=[...$('sheetCard').querySelectorAll('[data-act=close]')].pop();if(B){B.dataset.act='epSr';B.dataset.v=k;B.textContent='返回系列賽'}}
-function epRoSheet(y,k){const t=epTeam(y,0),row=p=>`<div class="pr" style="cursor:default"><span class="no" style="width:auto;min-width:50px;font-size:12px;white-space:nowrap">${p.pos==='P'?({SP:'先發',CL:'終結者',SU:'布局'})[p.role]||'中繼':esc(t.pos[p.id]?PN[t.pos[p.id]]:'板凳')}</span><span class="ovr" style="background:${p.un||p.al?'#4a5750':'#1e5a36'}">${ovr(p)}</span><span class="nm"><b>${esc(p.name)}</b><small>${p.ln?esc(p.ln):p.al?'依生涯成績推估':p.un?'沒有留下紀錄':''}</small></span></div>`,B=t.roster.filter(p=>p.pos!=='P'),L=t.lineup.map(id=>B.find(p=>p.id===id)).filter(Boolean),P=t.roster.filter(p=>p.pos==='P').sort((a,b)=>(b.role==='SP')-(a.role==='SP')||(b.role==='CL')-(a.role==='CL')||ovr(b)-ovr(a)),n=t.roster.filter(p=>p.un||p.al).length;
- sheet(`<h2>${epN(y)}的陣容</h2><p class="sub">${epHw(y)}${y&&F.tmS&&F.tmS[y]&&F.tmS[y].k?'・📌 進過 8 強，永久保存':''}</p>${n?`<p class="tip">灰色的 ${n} 人：當年沒有存下完整陣容，用生涯成績推估，或補上佚名球員。這個功能加入後打完的球季會記下完整陣容。</p>`:''}<h3>先發打線</h3>${L.map(row).join('')}<h3>投手</h3>${P.map(row).join('')}<button class="btn" style="width:100%;margin-top:12px" data-act="${k?'epSr':'epVs'}" data-v="${k||''}">返回</button>`)}
-function epVsSheet(){const V=U.epv=U.epv||{},H=F.history.filter(h=>h.w+h.l>20),S=epSeeds(2);if(V.a==null||V.a&&!H.some(h=>h.y===V.a))V.a=S[0]||0;if(V.b==null||V.b&&!H.some(h=>h.y===V.b))V.b=0;
- const sel=(k,n)=>`<label style="display:block;margin:10px 0"><small>${n}</small><select data-ep="${k}" style="width:100%;min-height:48px;margin-top:4px;border-radius:10px;border:1px solid #3b5a4a;background:#0d1512;color:#fff;font-size:16px;padding:0 10px"><option value="0" ${V[k]?'':'selected'}>現在的球隊</option>${H.map(h=>`<option value="${h.y}" ${V[k]===h.y?'selected':''}>${h.y} 年・${h.w} 勝 ${h.l} 敗${h.champ===F.me?'・冠軍':''}</option>`).join('')}</select></label>`;
- sheet(`<h2>⚔️ 自選兩年對戰</h2><p class="sub">七戰四勝，由電腦模擬。</p>${sel('a','第一隊')}${sel('b','第二隊')}<p class="err" id="epE" hidden>請選不同的兩年</p><button class="go" data-act="epGo">開打</button><div class="two" style="margin-top:8px"><button class="btn" data-act="epRo" data-k="a">第一隊陣容</button><button class="btn" data-act="epRo" data-k="b">第二隊陣容</button></div><button class="btn" style="width:100%;margin-top:8px" data-act="close">關閉</button>`)}
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ep;if(k&&U.epv){U.epv[k]=+e.target.value;const x=$('epE');if(x)x.hidden=true}});
-function epAct(a,d){switch(a){
- case'epCup':if(G&&!G.over)return 1;U.epc=epCup();if(U.epc){save();renderHub();epCupSheet()}return 1;
- case'epBr':epCupSheet();return 1;case'epSr':epSrSheet(d.v);return 1;case'epBx':epBox(d.v,+d.i);return 1;
- case'epRo':epRoSheet(d.k?U.epv[d.k]:+d.y,d.k?'':d.v);return 1;case'epVs':epVsSheet();return 1;
- case'epGo':{const V=U.epv;if(!V)return 1;if(V.a===V.b){const x=$('epE');if(x)x.hidden=false;return 1}V.s=epSeries(epTeam(V.a,0),epTeam(V.b,1),7,'歷代對戰');epSrSheet('vs');return 1}}return 0}
+ ${k==='vs'&&!on?'<button class="go" style="margin-top:10px" data-act="epGo">再打一次</button>':''}<button class="btn" style="width:100%;margin-top:8px" data-act="${k==='vs'?'epVs':'epBr'}">${k==='vs'?'換別的球隊':'回對戰表'}</button><button class="btn" style="width:100%;margin-top:8px" data-act="close">關閉</button>`)}
+function epBox(k,i){const s=epGet(k);if(!s||!s.g[i])return;const A={a:epN(s.a).replace(' 年',''),n:s.a?`${s.a} 年`:'現在的球隊',c:myT().c},B={a:epN(s.b).replace(' 年',''),n:s.b?`${s.b} 年`:'現在的球隊',c:'#e0a530'};boxSheet(epUnzip(s.g[i].z,EPHM[i]?[B,A]:[A,B],`${s.nm?s.nm+'・':''}第 ${i+1} 戰`));const Q=$('sheetCard'),b=[...Q.querySelectorAll('[data-act=close]')].pop(),t=Q.querySelector('.tip');if(t)t.remove();if(b){b.dataset.act='epSr';b.dataset.v=k;b.textContent='返回系列賽'}}
+/* 自己打：帶 a 或 b 隊 */
+function epLive(k,u){const s=epGet(k);if(!s||s.W!=null)return;const T=epPair(s),A=T[0].y===s.a?0:1;LIVE=null;liveTemp(T[0],T[1],u?1-A:A,{kind:'ep',k,n:s.g.length},99)}
+function epLiveEnd(fr,res){const s=epGet(fr.k);if(s&&s.g.length===fr.n){epStep(s,res);epAdv()}save()}
+function epRoSheet(y,k){const t=epTeam(y,0),row=p=>`<div class="pr" style="cursor:default"><span class="no" style="width:auto;min-width:50px;font-size:12px;white-space:nowrap">${p.pos==='P'?({SP:'先發',CL:'終結者',SU:'布局'})[p.role]||'中繼':esc(t.pos[p.id]?PN[t.pos[p.id]]:'板凳')}</span><span class="ovr" style="background:${p.un||p.al?'#4a5750':'#1e5a36'}">${p.ov}</span><span class="nm"><b>${esc(p.name)}</b><small>${p.ln?esc(p.ln):p.al?'依生涯成績推估':p.un?'沒有留下紀錄':''}</small></span></div>`,B=t.roster.filter(p=>p.pos!=='P'),L=t.lineup.map(id=>B.find(p=>p.id===id)).filter(Boolean),P=t.roster.filter(p=>p.pos==='P').sort((a,b)=>(b.role==='SP')-(a.role==='SP')||(b.role==='CL')-(a.role==='CL')||b.ov-a.ov),n=t.roster.filter(p=>p.un||p.al).length;
+ sheet(`<h2>${epN(y)}的陣容</h2><p class="sub">${epHw(y)}${y&&F.tmS&&F.tmS[y]&&F.tmS[y].k?'・📌 進過 8 強，永久保存':''}</p><p class="tip">數字是整體能力，和球員卡同一個標準。</p>${n?`<p class="tip">灰色的 ${n} 人：當年沒有存下完整陣容，用生涯成績推估，或補上佚名球員。這個功能加入後打完的球季會記下完整陣容。</p>`:''}<h3>先發打線</h3>${L.map(row).join('')}<h3>投手</h3>${P.map(row).join('')}<button class="btn" style="width:100%;margin-top:12px" data-act="${k?'epSr':'epVs'}" data-v="${k||''}">返回</button>`)}
+function epVsSheet(){const V=U.epv=U.epv||{},H=epPool(),S=epSeeds(1);if(V.a==null||V.a&&!H.includes(V.a))V.a=S[0]||0;if(V.b==null||V.b&&!H.includes(V.b))V.b=0;
+ sheet(`<h2>⚔️ 自選兩年對戰</h2><p class="sub">七戰四勝，每一場都可以自己打或模擬。</p><h3>第一隊</h3>${epSel(V.a,'data-ep="a" aria-label="第一隊"')}<h3>第二隊</h3>${epSel(V.b,'data-ep="b" aria-label="第二隊"')}<p class="err" id="epE" hidden>請選不同的兩隊</p><button class="go" style="margin-top:12px" data-act="epGo">開始</button><div class="two" style="margin-top:8px"><button class="btn" data-act="epRo" data-k="a">第一隊陣容</button><button class="btn" data-act="epRo" data-k="b">第二隊陣容</button></div><button class="btn" style="width:100%;margin-top:8px" data-act="close">關閉</button>`)}
+document.addEventListener('change',e=>{const D=e.target.dataset||{},x=$('epE');if(D.ep&&U.epv){U.epv[D.ep]=+e.target.value;if(x)x.hidden=true}if(D.eps!=null&&U.eps&&U.eps.L){U.eps.L[+D.eps]=+e.target.value;if(x)x.hidden=new Set(U.eps.L).size===U.eps.L.length}});
+function epAct(a,d){if(G&&!G.over&&G.fr)return;const S=U.eps,done=()=>{save();renderHub()};switch(a){
+ case'epSet':U.eps=S?{m:S.m,n:S.n,L:S.m==='me'?S.L:null}:null;epSetSheet();return;
+ case'epSm':if(d.v!=='me'||!S.L)S.L=null;S.m=d.v;epSetSheet();return;case'epSn':S.n=+d.v;S.L=null;epSetSheet();return;
+ case'epSh':if(S.m==='rnd')S.L=null;else{for(let i=S.L.length-1;i>0;i--){const j=rint(i+1);[S.L[i],S.L[j]]=[S.L[j],S.L[i]]}}epSetSheet();return;
+ case'epGoC':if(new Set(S.L).size<S.L.length){$('epE').hidden=false;return}epStart(S.L);done();epCupSheet();return;
+ case'epRn':if(F.epc){epRun(+d.n);done();epCupSheet()}return;
+ case'epBr':epCupSheet();return;case'epSr':epSrSheet(d.v);return;case'epBx':epBox(d.v,+d.i);return;
+ case'epS1':case'epSa':{const s=epGet(d.v);if(!s)return;a==='epS1'?epStep(s):epSim(s);epAdv();done();epSrSheet(d.v);return}
+ case'epLv':$('sheet').hidden=true;epLive(d.v,+d.u);return;
+ case'epRo':epRoSheet(d.k?U.epv[d.k]:+d.y,d.k?'':d.v);return;case'epVs':epVsSheet();return;
+ case'epGo':{const V=U.epv||F.epv;if(!V)return;if(V.a===V.b){const x=$('epE');if(x)x.hidden=false;return}F.epv=epNew(V.a,V.b,'歷代對戰');done();epSrSheet('vs')}}}
 function dynHTML(){const D=dynasty(),H=F.history;rvFix();const ri=rivalI(),rh=F.rv.h[ri]||[0,0,0];
  const cell=(v,n)=>`<div style="flex:1 1 30%;min-width:88px;padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.05);text-align:center"><b style="font-size:22px;display:block;font-variant-numeric:tabular-nums">${v}</b><small style="color:#9fb0a7">${n}</small></div>`;
  let h=`<div class="pane"><h3>${esc(myT().n)} 隊史</h3>${D.n?`<div style="display:flex;flex-wrap:wrap;gap:8px">${cell('🏆 '+D.c,'總冠軍')}${cell(D.n,'個球季')}${cell(D.run,'最長連霸')}${cell(D.w.toLocaleString(),'總勝場')}${cell((D.w/Math.max(1,D.w+D.l)).toFixed(3).replace(/^0/,''),'生涯勝率')}${cell(`${D.best.h.w}-${D.best.h.l}`,D.best.h.y+' 年最佳')}</div>${D.now>1?`<p class="tip" style="margin:8px 0 0">目前 ${D.now} 連霸中</p>`:''}`:'<p class="tip">第一個球季進行中，結束後就會有紀錄。</p>'}
@@ -6360,7 +6409,7 @@ function act(a,d){
   case'mLeave':leaveGame();return;
   case'pz3d':GL3.off=!GL3.off;try{localStorage.setItem('bd3d',GL3.off?'0':'1')}catch(e){}pauseOpen();return;
   case'pzGo':$('sheet').hidden=true;if(G){G.paused=0;G.pzS=null;pcFromPause()}return;case'pzVisit':$('sheet').hidden=true;if(G){G.paused=0;G.pcQ=null;G.cinB=1;visitShow(G.user,()=>{G.cinB=0;ui()})}return;
-  case'leaveOK':{$('sheet').hidden=true;if(!G||!G.fr)return;const fr=G.fr,us=G.user;G=null;if(F.cr){if(fr.kind==='farm'||fr.kind==='os')crDay();else{recordMine(fr,simGame(fr.a,fr.h,fr.kind==='po'))}crEnd1();return}if(fr.kind==='farm'){const o=F.teams.filter(t=>t.i!==F.me)[rint(F.teams.length-1)],A=farmTeam(myT(),1),B=farmTeam(o);farmDone({user:us},simTemp(us?B:A,us?A:B));return}if(fr.kind==='inv'){if(LIVE)LIVE.res=null;invPlay();save();showHub();return}if(fr.kind==='asg'||fr.kind==='nt'){if(fr.kind==='asg'){LIVE=null;asgPlay()}else{if(LIVE)LIVE.res=null;try{ntStep()}finally{LIVE=null}}save();showHub();return}recordMine(fr,simGame(fr.a,fr.h,fr.kind==='po'));showHub();boxSheet(F.lastBid);return}
+  case'leaveOK':{$('sheet').hidden=true;if(!G||!G.fr)return;const fr=G.fr,us=G.user;G=null;if(F.cr){if(fr.kind==='farm'||fr.kind==='os')crDay();else{recordMine(fr,simGame(fr.a,fr.h,fr.kind==='po'))}crEnd1();return}if(fr.kind==='farm'){const o=F.teams.filter(t=>t.i!==F.me)[rint(F.teams.length-1)],A=farmTeam(myT(),1),B=farmTeam(o);farmDone({user:us},simTemp(us?B:A,us?A:B));return}if(fr.kind==='ep'){LIVE=null;epLiveEnd(fr,null);showHub();epSrSheet(fr.k);return}if(fr.kind==='inv'){if(LIVE)LIVE.res=null;invPlay();save();showHub();return}if(fr.kind==='asg'||fr.kind==='nt'){if(fr.kind==='asg'){LIVE=null;asgPlay()}else{if(LIVE)LIVE.res=null;try{ntStep()}finally{LIVE=null}}save();showHub();return}recordMine(fr,simGame(fr.a,fr.h,fr.kind==='po'));showHub();boxSheet(F.lastBid);return}
   case'tab':$("sheet").hidden=true;U.tab=d.k;U.sel=null;U.rv=null;U.msg='';U.err='';if(d.k==='edit'&&U.et==null)U.et=F.me;renderHub();window.scrollTo(0,0);return;
   case'u':U[d.k]=d.v;U.sel=null;break;
   case'vt':U.tab='roster';U.rv=+d.i;window.scrollTo(0,0);break;
@@ -6429,7 +6478,7 @@ function act(a,d){
   case'noop':return;
   case'poster':if(d.y)posterSheet(+d.y);return;
   case'posterDl':posterDl();return;
-  case'epCup':case'epBr':case'epSr':case'epBx':case'epRo':case'epVs':case'epGo':epAct(a,d);return;
+  case'epSet':case'epSm':case'epSn':case'epSh':case'epGoC':case'epRn':case'epS1':case'epSa':case'epLv':case'epBr':case'epSr':case'epBx':case'epRo':case'epVs':case'epGo':epAct(a,d);return;
   case'rnInfo':rnSheet(+d.id);return;
   case'rnAdd':{const e=rnAdd(+d.id);if(!e)save();rnSheet(+d.id);renderHub();return}
   case'tut':tutSheet(+d.i);return;
