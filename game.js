@@ -1716,7 +1716,7 @@ const ntBad=p=>F.w?F.w.k==='CPBL'&&!!(p.f||p.ex):!!(p.f||p.ex);
 function ntClean(N){if(!N||N.done||!N.sel)return;const bad=N.sel.filter(id=>{const p=ntFind(id);return p&&ntBad(p)});if(!bad.length)return;const out=bad.map(id=>isP(ntFind(id)));N.sel=N.sel.filter(id=>!bad.includes(id));
  const L=ntPool().map(x=>x.p).sort((a,b)=>ovr(b)-ovr(a));out.forEach(P=>{const p=L.find(q=>isP(q)===P&&!N.sel.includes(q.id));if(p)N.sel.push(p.id)})}
 function ntFind(id){return (F.w&&wNtFind(id))||findTm(id)||(F.os||[]).find(p=>p.id===id)||(F.fa||[]).find(p=>p.id===id)||null}
-function ntToggle(id){const N=ntEnsure();if(!N||N.done)return'';N.sel=[...new Set(N.sel)];if(N.sel.includes(id)){N.sel=N.sel.filter(x=>x!==id);return''}if(N.sel.length>=28)return'中華隊最多 28 人，請先移除一位';N.sel.push(id);return''}
+function ntToggle(id){const N=ntEnsure();if(!N||N.done)return'';N.sel=[...new Set(N.sel)];if(N.sel.includes(id)){N.sel=N.sel.filter(x=>x!==id);N.star=(N.star||[]).filter(x=>x!==id);return''}if(N.sel.length>=28)return'中華隊最多 28 人，請先移除一位';N.sel.push(id);return''}
 const JP_S='佐藤 鈴木 高橋 田中 伊藤 渡邊 山本 中村 小林 加藤 吉田 山田 佐佐木 山口 松本 井上 木村 清水 山崎 森 池田 橋本 阿部 石川 山下 中島 石井 小川 前田 岡田 長谷川 藤田 近藤 村上 坂本 岡本 大谷 今永 宮城 牧'.split(' '),JP_G='翔太 大輝 拓也 健太 悠斗 隼人 翔平 大和 蓮 陸 誠也 宗隆 由伸 朗希 和真 優 涼介 拓海 颯 湊'.split(' ');
 const KR_S='金 李 朴 崔 鄭 姜 趙 尹 張 林 韓 吳 徐 申 權 黃 安 宋 柳 洪 文 梁 孫 裴 白'.split(' '),KR_G='敏俊 賢宇 志勳 在元 東旭 成民 炫秀 俊浩 泰民 廷佑 英俊 浩成 圭民 正厚 宰賢 智煥 允浩 世雄 相宇 秀彬'.split(' ');
 function oppName(c){const r=a=>a[rint(a.length)];if(c==='日本')return r(JP_S)+r(JP_G);if(c==='韓國')return r(KR_S)+r(KR_G);if(c==='中國'||c==='香港'){const bk=new Set(NAMES),n=cname();NAMES.clear();bk.forEach(x=>NAMES.add(x));return n}return r(FN)}
@@ -1726,7 +1726,21 @@ function oppTeam(c,i){if(F.w){const t=wNat(c,i);if(t)return t}const q=NTQ[c]||.5
 /* ===== 國際賽：可以一輪一輪打，也能一次模擬完 ===== */
 function rrRounds(T){const t=T.slice();if(t.length%2)t.push(null);const n=t.length,R=[];for(let r=0;r<n-1;r++){const g=[];for(let i=0;i<n/2;i++){const a=t[i],b=t[n-1-i];if(a&&b)g.push([a,b])}R.push(g);t.splice(1,0,t.pop())}return R}
 const NT_TW='中華隊';
-function ntTW(N){const sel=N.sel.map(ntFind).filter(Boolean),tw=tempTeam(NT_TW,'#1d4f8a',sel,80);autoLineup(tw);autoRotation(tw);fixRotation(tw);tw.rotIdx=N.t.rot||0;return tw}
+function ntTW(N){const sel=N.sel.map(ntFind).filter(Boolean),tw=tempTeam(NT_TW,'#1d4f8a',sel,80);autoLineup(tw);ntOrder(tw,N);autoRotation(tw);fixRotation(tw);tw.rotIdx=N.t&&N.t.rot||0;return tw}
+/* 中華隊先發：指定先發的人（N.star）一定排進去；預賽第 2 場起，每場最多讓 2 位還沒先發過的人輪流上 */
+function ntOrder(tw,N){const st=N.st||{},gm=id=>st[id]&&st[id].b&&st[id].b.g||0,star=new Set(N.star||[]),lock=new Set([...star].filter(id=>tw.lineup.includes(id))),W={C:.6,SS:.5,'2B':.4,CF:.4,'3B':.35,RF:.25,LF:.2,'1B':.15,DH:0},val=(p,c)=>p.con*.45+p.pow*.4+p.eye*.15+(c==='DH'?0:W[c]*effDef(p,c)),A=id=>tw.roster.find(p=>p.id===id);
+ const put=(p,ok)=>{const L=tw.lineup.map((id,i)=>({i,q:A(id),c:tw.pos[id]})).filter(x=>x.q&&!lock.has(x.q.id)&&canPlay(p,x.c)&&ok(x.q)).sort((a,b)=>(val(a.q,a.c)-val(p,a.c))-(val(b.q,b.c)-val(p,b.c)))[0];if(!L)return false;tw.lineup[L.i]=p.id;delete tw.pos[L.q.id];tw.pos[p.id]=L.c;lock.add(p.id);return true};
+ /* 指定的人彼此卡到位置時，先把占位的人挪到他也能守的位置 */
+ const seat=(p,seen)=>{const L=tw.lineup.map((id,i)=>({i,q:A(id),c:tw.pos[id]})).filter(x=>x.q&&!seen.has(x.c)&&canPlay(p,x.c)).sort((a,b)=>lock.has(a.q.id)-lock.has(b.q.id)||(val(a.q,a.c)-val(p,a.c))-(val(b.q,b.c)-val(p,b.c)));
+  for(const x of L){if(seen.has(x.c))continue;seen.add(x.c);if(lock.has(x.q.id)&&!seat(x.q,seen))continue;const i=tw.lineup.findIndex(id=>tw.pos[id]===x.c),o=i<0?x.i:i;const own=tw.lineup.indexOf(p.id);
+   if(own>=0&&own!==o){/* p 已經在場上：換到 x.c，原本的位置空出來給呼叫的人 */const q=tw.lineup[o];if(!lock.has(q)){const pc=tw.pos[p.id];tw.lineup[o]=p.id;tw.lineup[own]=q;tw.pos[p.id]=x.c;tw.pos[q]=pc;}}
+   else{delete tw.pos[tw.lineup[o]];tw.lineup[o]=p.id;tw.pos[p.id]=x.c}
+   lock.add(p.id);return true}return false};
+ [...star].map(A).filter(p=>p&&!isP(p)&&!tw.lineup.includes(p.id)).forEach(p=>seat(p,new Set()));
+ const T=N.t;if(T&&T.phase==='group'&&(T.rot||0)>0){let n=0;tw.roster.filter(p=>!isP(p)&&!tw.lineup.includes(p.id)&&!gm(p.id)).sort((a,b)=>ovr(b)-ovr(a)).forEach(p=>{if(n<2&&put(p,q=>gm(q.id)>0))n++})}}
+/* 指定／取消指定先發。排不進去（守位都被指定的人占滿）就不收 */
+function ntStar(id){const N=ntEnsure(),p=ntFind(id);if(!N||N.done||!p||isP(p)||!N.sel.includes(id))return'';N.star=(N.star||[]).filter(x=>N.sel.includes(x));if(N.star.includes(id)){N.star=N.star.filter(x=>x!==id);return''}
+ if(N.star.length>=9)return'先發最多指定 9 位';N.star.push(id);const L=ntTW(N).lineup;if(N.star.every(x=>L.includes(x)))return'';N.star=N.star.filter(x=>x!==id);return`${p.name} 能守的位置和指定打擊都被其他指定先發的人占了，要先取消一位`}
 function ntGame(N,a,b,stage){const T=N.t,q=c=>NTQ[c]||.5;let r;
  if(a===NT_TW||b===NT_TW){const c=a===NT_TW?b:a,L0=LIVE&&LIVE.nt&&LIVE.opp===c?LIVE:null,tw=ntTW(N),op=L0?L0.op:oppTeam(c,81),home=L0?L0.home:Math.random()<.5,R=home?simTemp(op,tw):simTemp(tw,op),k=home?1:0;if(L0)LIVE=null;judge(R);T.rot=(T.rot||0)+1;
   R.box[k].forEach(x=>{const o=N.st[x.p.id]=N.st[x.p.id]||{b:{},q:{}};['ab','h','hr','rbi','bb','sb'].forEach(f=>o.b[f]=(o.b[f]||0)+(x[f]||0));o.b.g=(o.b.g||0)+1});
@@ -5529,17 +5543,19 @@ function ntBracket(N){const T=N.t;if(!T)return'';const K=T.ko,col=(t,L)=>`<div s
  <h3>冠軍戰・銅牌戰</h3><div class="scroll"><div style="display:flex;gap:12px;align-items:stretch">${col('冠軍戰（超級循環 1、2 名）',f)}${col('銅牌戰（3、4 名）',b3)}${N.done?col('冠軍',[{a:N.final[0],solo:1}]):''}</div></div>`}
 function ntGroups(N){const T=N.t;if(!T)return'';return N.spec.groups.map((g,i)=>{const t=ntTable(T,'g'+i,g);return`<p class="tip" style="margin:3px 0"><b>${'ABCD'[i]} 組</b>：${t.map((x,k)=>`${k+1}. ${x[0]===NT_TW?'<b style="color:#7fc4ff">中華隊</b>':esc(x[0])} ${x[1]}-${x[2]}`).join('、')}</p>`}).join('')}
 function ntHTML(){const N=ntEnsure();if(!N)return'';const S=N.spec.groups?N.spec:(N.spec=ntSpec(N.y)),tmOf=id=>{const t=teamOfId(id);if(t)return t.a;const p=ntFind(id);return p&&p.lg?p.lg:p&&(F.fa||[]).includes(p)?'自由球員':''};
- const row=(id,btn)=>{const p=ntFind(id);if(!p)return'';return`<div class="pr" data-act="pl" data-id="${id}"><span class="no"></span>${ovrB(p)}<span class="nm"><b>${esc(p.name)}${p.prod?'<i class="tag" style="background:linear-gradient(90deg,#b8860b,#e0b100);color:#111">🌟天才</i>':''}${teamOfId(id)&&teamOfId(id).i===F.me?'<i class="tag">本隊</i>':''}${p.lg?(TOPOS.test(p.lg)?`<i class="tag" style="background:${/大聯盟/.test(p.lg)?'#0b3d91':'#b0122b'}">${/大聯盟/.test(p.lg)?'大聯盟':'日職一軍'}</i>`:`<i class="tag" style="background:#1d4f8a">旅外・${esc(p.lg.split(' ')[0].replace(/^美職/,''))}</i>`):''}</b><small>${esc(tmOf(id))}・${isP(p)?roleN(p):posStr(p)}・人氣 ${fameOf(p)}</small></span>${btn?`<span class="rt"><button class="btn sm${btn==='加入'?'':' red'}" data-act="ntT" data-id="${id}">${btn}</button></span>`:''}</div>`};
+ let TWL=null,twN='';if(!N.done)try{const t=ntTW(N),g=gameLineup(t),sp=todaySP(t);TWL={lineup:g.L.map(p=>p.id),pos:g.pos};if(sp&&sp.tw&&g.pos[sp.tw]==='DH')twN=`<p class="tip" style="margin:4px 0">⚔️ 這場由雙刀流 <b>${esc(sp.name)}</b> 先發投球，他會兼任指定打擊，原本的指定打擊可能要讓位。</p>`}catch(e){}const on=id=>TWL&&TWL.lineup.includes(id),stB=id=>{const s=(N.star||[]).includes(id);return`<button class="btn sm" aria-pressed="${s}" style="${s?'background:#e0b23c;color:#111;border-color:#e0b23c':''}" data-act="ntStar" data-id="${id}">${s?'★ 先發':'☆ 先發'}</button>`};
+ const row=(id,btn,st)=>{const p=ntFind(id);if(!p)return'';return`<div class="pr" data-act="pl" data-id="${id}"><span class="no"></span>${ovrB(p)}<span class="nm"><b>${esc(p.name)}${p.prod?'<i class="tag" style="background:linear-gradient(90deg,#b8860b,#e0b100);color:#111">🌟天才</i>':''}${teamOfId(id)&&teamOfId(id).i===F.me?'<i class="tag">本隊</i>':''}${p.lg?(TOPOS.test(p.lg)?`<i class="tag" style="background:${/大聯盟/.test(p.lg)?'#0b3d91':'#b0122b'}">${/大聯盟/.test(p.lg)?'大聯盟':'日職一軍'}</i>`:`<i class="tag" style="background:#1d4f8a">旅外・${esc(p.lg.split(' ')[0].replace(/^美職/,''))}</i>`):''}</b><small>${esc(tmOf(id))}・${isP(p)?roleN(p):posStr(p)}${st&&on(id)?'':'・'}${st&&on(id)?`<b style="color:#7fe0a8">先發${PN[TWL.pos[id]]||''}</b>`:st?'板凳':`人氣 ${fameOf(p)}`}</small></span>${btn||st?`<span class="rt" style="display:flex;gap:6px">${st?stB(id):''}${btn?`<button class="btn sm${btn==='加入'?'':' red'}" data-act="ntT" data-id="${id}">${btn}</button>`:''}</span>`:''}</div>`};
  const total=S.groups.reduce((a,g)=>a+g.length,0),fmtTip=S.fmt==='wbc'?`${total} 隊分 4 組，各組前 2 名進八強淘汰賽`:S.fmt==='p12'?`${total} 隊分 2 組，各組前 2 名進超級循環，再打冠軍戰和銅牌戰`:`${total} 隊分 2 組，各組前 2 名進超級循環（同組戰績帶入），再打冠軍戰和銅牌戰`;
  if(!N.t&&!N.done){const sel=N.sel,P=sel.filter(id=>{const p=ntFind(id);return p&&isP(p)}),B=sel.filter(id=>!P.includes(id)),cand0=ntPool().filter(x=>!sel.includes(x.p.id)).sort((a,b)=>ovr(b.p)-ovr(a.p)),cand=cand0.slice(0,20).concat(cand0.slice(20).filter(x=>x.p.lg)),osN=sel.filter(id=>{const p=ntFind(id);return p&&p.lg}).length;
   return`<div class="pane"><h3>${F.w?LC().flag:'🇹🇼'} ${esc(S.n)}・中華隊</h3><p class="tip">${fmtTip}。電腦先挑了能力最好的本土球員（含旅外），你可以移除或從候補加入，最多 28 人；開打後名單就不能改。入選人氣 +4，奪冠全隊 +10、MVP 再 +8。</p>${N.err||U.err?`<p class="err">${esc(N.err||U.err)}</p>`:''}
   <p class="tip">旅外還沒回台的台灣球員也可以入選，目前入選 ${osN} 位；其他旅外球員列在候補名單最後面。</p>
-  <h3>投手（${P.length}）</h3>${P.map(id=>row(id,'移除')).join('')}<h3>野手（${B.length}）</h3>${B.map(id=>row(id,'移除')).join('')}
+  <h3>投手（${P.length}）</h3>${P.map(id=>row(id,'移除')).join('')}<h3>野手（${B.length}）</h3><p class="tip" style="margin:0 0 4px">按「☆ 先發」可以指定一定要先發的人，最多 9 位，其他由電腦排。預賽第 2 場起，還沒先發過的人會輪流上場。</p>${twN}${B.map(id=>row(id,'移除',1)).join('')}
   <details style="margin-top:8px"><summary>候補名單（${cand.length}）</summary>${cand.map(x=>row(x.p.id,'加入')).join('')}</details>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="go" data-act="ntLive" style="flex:1 0 100%">親自上場：中華隊首戰</button><button class="btn" data-act="ntStep">模擬第 1 輪</button><button class="btn" data-act="ntPlay">全部模擬</button><button class="btn" data-act="ntReset">恢復電腦選單</button></div></div>`}
  const st=N.st||{},top=Object.entries(st).map(([id,o])=>({id:+id,o})).filter(x=>ntFind(x.id)),bl=top.filter(x=>x.o.b.ab).sort((a,b)=>(b.o.b.h+b.o.b.hr*2)-(a.o.b.h+a.o.b.hr*2)).slice(0,5),pl=top.filter(x=>x.o.q.outs).sort((a,b)=>b.o.q.outs-a.o.q.outs).slice(0,4);
  return`<div class="pane"><h3>${F.w?LC().flag:'🇹🇼'} ${esc(S.n)}${N.done?`：<span style="color:${N.place==='冠軍'?'#ffd54a':'inherit'}">${esc(N.place)}</span>`:'（進行中）'}</h3><p class="tip">${fmtTip}。</p>
  ${!N.done?`<div style="display:flex;gap:8px;margin:6px 0 10px">${(()=>{const m=ntNextTW(N);return m?`<button class="go" data-act="ntLive" style="flex:1">親自上場：${ntNextLabel(N)} 對 ${esc(m.opp)}</button><button class="btn" data-act="ntStep">模擬這輪</button>`:`<button class="go" data-act="ntStep" style="flex:1">下一輪：${ntNextLabel(N)}（中華隊輪空）</button>`})()}<button class="btn" data-act="ntPlay">全部模擬</button></div>`:''}
+ ${!N.done&&TWL?`<details style="margin-bottom:8px"${U.ntO?' open':''}><summary data-act="ntO">🏏 下一場先發，可以自己指定</summary><p class="tip" style="margin:4px 0">按「☆ 先發」指定一定要先發的人，最多 9 位，其他由電腦排。</p>${twN}${U.err?`<p class="err">${esc(U.err)}</p>`:''}${TWL.lineup.concat(N.sel.filter(id=>{const p=ntFind(id);return p&&!isP(p)&&!on(id)})).map(id=>row(id,'',1)).join('')}</details>`:''}
  <h3>中華隊賽程</h3><p class="tip" style="margin:0 0 4px">點比賽可以看詳細成績（Box Score）。</p>${(N.games||[]).map((g,gi)=>`<div class="pr" ${g.box?`data-act="ntBox" data-i="${gi}" style="cursor:pointer"`:''}><span class="no" style="width:auto;min-width:56px;font-size:12px">${g.stage}</span><span class="nm"><b>中華隊 ${g.r[0]} : ${g.r[1]} ${esc(g.opp)}</b></span><span class="rt" style="color:${g.r[0]>g.r[1]?'var(--good)':'#ff8a7f'}">${g.r[0]>g.r[1]?'勝':'敗'}</span></div>`).join('')||'<p class="tip">還沒開打。</p>'}
  <h3>預賽戰績</h3>${ntGroups(N)}
  ${N.t&&(N.t.phase!=='group'||N.done)?ntBracket(N):''}
@@ -6764,7 +6780,9 @@ function act(a,d){
   case'invBox':{const V=invOn(),g=V&&V.g[+d.i];if(g&&g.box)boxSheet(g.box);return}
   case'ntBox':{const N=F.nt,g=N&&N.games&&N.games[+d.i];if(g&&g.box)boxSheet(g.box);return}
   case'ntT':U.err=ntToggle(+d.id);break;
-  case'ntReset':{const N=ntEnsure();if(N&&!N.done)N.sel=ntAuto();break}
+  case'ntO':U.ntO=!U.ntO;break;
+  case'ntStar':U.err=ntStar(+d.id);if(U.err)toast(U.err);break;
+  case'ntReset':{const N=ntEnsure();if(N&&!N.done){N.sel=ntAuto();N.star=[]}break}
   case'midDone':finishMidDraft();break;
   case'ed':{const p=findAny(+d.id);if(p)editSheet(p);return}
   case'edSave':edSave(+d.id);return;
