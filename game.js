@@ -910,7 +910,7 @@ const clubPend=()=>{const O=F.off;if(!multi()||!O)return[];return F.mg.filter(i=
 /* 自己管的球隊之間調錢（不算進收入和支出） */
 function clubCash(from,n){const b=multi()&&from!==F.me&&F.mg.includes(from)&&F.clubs[from];if(!b||!(n>0)||b.fin.cash<n)return'那一隊的現金不夠';b.fin.cash-=n;F.fin.cash+=n;news(`💰 從${F.teams[from].n}調來 ${n.toLocaleString()} 萬`);return''}
 /* 放手一隊，交給電腦 */
-function clubDrop(i,quiet){if(!multi()||!F.mg.includes(i))return'至少要留一隊';withClub(i,()=>clubAuto());if(i===F.me)clubSwap(F.mg.find(x=>x!==i));F.mg=F.mg.filter(x=>x!==i);const S=F.clubs[i];S.ly=F.year;delete S.off;if(!quiet)news(`🧳 ${F.teams[i].n} 交還給電腦管理`);return''}
+function clubDrop(i,quiet){if(!multi()||!F.mg.includes(i))return'至少要留一隊';if(F.midPending)return'選秀結束後才能交給電腦';withClub(i,()=>clubAuto());if(i===F.me)clubSwap(F.mg.find(x=>x!==i));F.mg=F.mg.filter(x=>x!==i);const S=F.clubs[i];S.ly=F.year;delete S.off;if(!quiet)news(`🧳 ${F.teams[i].n} 交還給電腦管理`);/* 今天自己的球隊都打完了，就把這一天結束 */if(!quiet&&dayDone(F.me)&&!myTeams().some(x=>!dayDone(x)))advanceSeasonDay(false);return''}
 /* 接手一隊。keep=1：原本的球隊繼續管；keep=0：原本的交給電腦 */
 function clubGo(ti,keep){if(!clubOK())return'現在不能接手球隊';const o=clubOffers().find(x=>x.i===ti);if(!o)return'這支球隊現在不找總教練';const fired=!!F.fired,old=F.me,A=F.teams[old],B=F.teams[ti],O=F.off;
  if(keep&&!fired&&myTeams().length>=MGMAX)return`最多同時管 ${MGMAX} 隊`;const base=myTeams().slice(),pv=F.clubs&&F.clubs[ti]||{},had=!!pv.fin,same=had&&pv.ly===F.year;
@@ -1246,7 +1246,7 @@ let PKF=1;/* 這場球場的全壘打係數 */
 const LGA={con:60.5,pow:58,eye:60,st:66,ct:61.5,hr:.075},HRX={a:.7,cap:.38,m:.022};let NORM=null;const LGCH={k:'',v:null};
 const wSq=(d,k)=>F.w&&LC().sq?lgSq(d*LC().sq[k]):lgSq(d);
 /* 聯盟變強時大家的力量都擠在 90 幾，頂尖重砲和平均的差距被壓縮；照離上限還剩多少空間放大回來，全壘打王才打得出 40～60 轟 */
-const lgHk=pw=>Math.pow(clamp((99-LGA.pow)/Math.max(8,99-pw),1,4),HRX.a),hrPw=(pw,N)=>{const d=pw-N.pow;return LGA.pow+(d>0?(q=>q<=12?q:12+(q-12)*(N.hk>1?.8:.6))(F.w&&LC().sq?d*LC().sq.p*N.hk:d*N.hk):wSq(d,'p'))};
+const lgHk=pw=>Math.pow(clamp((99-LGA.pow)/Math.max(8,99-pw),1,4),HRX.a),hrPw=(pw,N)=>{const d=pw-N.pow,hk=N.hk||1;return LGA.pow+(d>0?(q=>q<=12?q:12+(q-12)*(hk>1?.8:.6))(F.w&&LC().sq?d*LC().sq.p*hk:d*hk):wSq(d,'p'))};
 const lgSq=d=>Math.abs(d)<=12?d:Math.sign(d)*(12+(Math.abs(d)-12)*.6);
 function lgMean(){const B=[0,0,0,0],P=[0,0,0];F.teams.slice(0,LN()).forEach(t=>{lineupOf(t).forEach(p=>{if(!p)return;B[0]++;B[1]+=p.con;B[2]+=p.pow;B[3]+=p.eye});const A=t.roster.filter(p=>isP(p)&&lv1(p)).sort((a,b)=>ovr(b)-ovr(a)),add=(p,w)=>{P[0]+=w;P[1]+=(p.stuff+(p.vel-146)*.8)*w;P[2]+=p.ctrl*w};A.filter(p=>p.role==='SP').slice(0,5).forEach(p=>add(p,2.2));A.filter(p=>p.role!=='SP').slice(0,7).forEach(p=>add(p,.7))});
  if(!(B[0]>30&&P[0]>30))return null;const o={con:B[1]/B[0],pow:B[2]/B[0],eye:B[3]/B[0],st:P[1]/P[0],ct:P[2]/P[0]};o.hk=lgHk(o.pow);let h=0,n=0;F.teams.slice(0,LN()).forEach(t=>lineupOf(t).forEach(p=>{if(p){n++;h+=hrShare(hrPw(p.pow,o))}}));o.hr=clamp((LGA.hr+HRX.m*clamp((o.hk-1)/1.2,0,1))/Math.max(.02,h/n),.6,2.6)*(F.w&&LC().sq?LC().sq.h:1);return o}
@@ -1410,7 +1410,7 @@ function gameClub(ai,hi,res,kind,bid){const runs=res.runs,um=res.mine&&!NWB;
   const pk=1+fac('park')*.02+(coHas('hd','name')?.04:0),rev=(A*fin.price*mul/10000+cg.merch)*sc*pk;fin.att.push(A);if(A>=50000)achGet('full');fin.cash+=rev-60*sc;fin.rev+=rev;fin.exp+=60*sc}
  const st=starOf(res.box[home?1:0]);news(`${RV?'⚔️ 宿敵戰 ':''}${r==='勝'?'擊敗':r==='敗'?'不敵':'戰平'}${opp.a} ${my}:${th}${st?'，'+st:''}`)}
 function advanceSeasonDay(skipUser){
- for(const[a,h]of F.sched[F.day]){if(skipUser&&(a===F.me||h===F.me)||multi()&&dayDone(a))continue;finishGame(a,h,simGame(a,h),'season')}
+ for(const[a,h]of F.sched[F.day]){if(skipUser&&(a===F.me||h===F.me)||dayDone(a))continue;finishGame(a,h,simGame(a,h),'season')}
  restDay();eachClub(()=>{const c=payroll(F.me)*12/(2*F.len)+facUp()/(2*F.len)+coPay()*12/(2*F.len)+(F.ch?chCostMonth()*12/(2*F.len):0);F.fin.cash-=c;F.fin.exp+=c});try{chDay()}catch(e){}if(F.day%10===9){chTick();eachClub(()=>{try{chRaiseTick()}catch(e){}try{moodTick()}catch(e){}});try{recTick()}catch(e){}}F.day++;if(F.half===1&&F.day-F.len===DEADLINE())news(`⏰ 今天是交易截止日，之後到季後賽結束都不能交易`);if(F.day<2*F.len)manageAll();if(F.day%5===2)aiMidFA();if(F.day%30===15)aiTrades(1);
  if(F.w)try{wTick()}catch(e){console.warn('世界',e)}
  if(F.day===F.len){const s=standings(0)[0];F.halfChamp=[s.i];news(LCP()?`上半季冠軍：${F.teams[s.i].n}（${s.w}勝${s.l}敗）`:`前半季結束，${F.teams[s.i].n} 戰績最好（${s.w}勝${s.l}敗）`);F.half=1;startMidDraft();asgStart();try{chAsgVote()}catch(e){}}
@@ -2076,8 +2076,8 @@ function tradeCheck(ti,give,get,gp,rp){gp=(gp||[]).filter(k=>{const x=pkParse(k)
  else if(mA.filter(p=>p.f).length>FOR_REG())err=`交易後洋將會超過 ${FOR_REG()} 人`;else if(noTw(mA).length>TOT_MAX)err=`交易後全隊名單會超過 ${TOT_MAX} 人`;
  return{G1,G2,gp,rp,ratio,err,ok:!err&&ratio>=1.1}}
 function doTrade(ti,give,get,gp,rp){const c=tradeCheck(ti,give,get,gp,rp);if(!c.ok)return c;F.pkOwn=F.pkOwn||{};c.gp.forEach(k=>F.pkOwn[k]=ti);c.rp.forEach(k=>F.pkOwn[k]=F.me);const me=F.teams[F.me],th=F.teams[ti];c.G1.forEach(p=>mvAdd(p,'交易',me.a,th.a));c.G2.forEach(p=>mvAdd(p,'交易',th.a,me.a));
- me.roster=me.roster.filter(p=>!give.includes(p.id));c.G2.forEach(p=>place(me,p));me.roster=me.roster.concat(c.G2);th.roster=th.roster.filter(p=>!get.includes(p.id)).concat(c.G1);autoLevels(th);
- fixLineup(me);fixRotation(me);c.G2.forEach(p=>fitSP(me,p));autoLineup(th);autoRotation(th);const nm=(G,P)=>G.map(p=>p.name).concat(P.map(k=>pkName(k)+'選秀權')).join('、');news(`交易：以 ${nm(c.G1,c.gp)} 向${th.a}換來 ${nm(c.G2,c.rp)}`);return c}
+ me.roster=me.roster.filter(p=>!give.includes(p.id));c.G2.forEach(p=>place(me,p));me.roster=me.roster.concat(c.G2);th.roster=th.roster.filter(p=>!get.includes(p.id)).concat(c.G1);const own=mineT(th.i)&&!autoOn(th);if(own)c.G1.forEach(p=>place(th,p,1));else autoLevels(th);
+ fixLineup(me);fixRotation(me);c.G2.forEach(p=>fitSP(me,p));if(own){fixLineup(th);fixRotation(th)}else{autoLineup(th);autoRotation(th)}const nm=(G,P)=>G.map(p=>p.name).concat(P.map(k=>pkName(k)+'選秀權')).join('、');news(`交易：以 ${nm(c.G1,c.gp)} 向${th.a}換來 ${nm(c.G2,c.rp)}`);return c}
 const releaseCost=p=>Math.round(p.sal*12*Math.max(1,p.yrs)*.3);
 function release(id){const t=F.teams[F.me],p=find(t,id);if(!p)return;const c=releaseCost(p);F.fin.cash-=c;F.fin.exp+=c;t.roster=t.roster.filter(x=>x!==p);
  if(F.off)F.off.exp=F.off.exp.filter(x=>x!==id);p.lv=1;p.dn=null;F.fa.push(withAsk(p));fixLineup(t);fixRotation(t);news(`釋出 ${p.name}，支付 ${c} 萬違約金`)}
@@ -2224,7 +2224,7 @@ function wPoNext(champ){const B=F.br,s=B.S[B.i],P=F.po,ls=champ===P.a?P.b:P.a;s.
 /* ---- 賽程：每天全部球隊出賽，三連戰換對手 ---- */
 function wSched(days){const n=F.teams.length,out=[];let o=[];for(let d=0;d<days;d++){if(d%3===0){const r=Math.floor(d/3)%(n-1),x=[...Array(n).keys()],f=x[0],c=x.slice(1),rot=[f,...c.map((_,k)=>c[(k+r)%(n-1)])],sw=Math.floor(d/3);o=[];for(let i=0;i<n/2;i++){let a=rot[i],h=rot[n-1-i];if((i+sw+Math.floor(sw/(n-1)))%2)[a,h]=[h,a];o.push([a,h])}}out.push(o.map(x=>x.slice()))}return out}
 /* 實力差距收斂：美職球員能力分布比較寬，不收斂的話強隊會贏太多 */
-function wNorm(){const d=LDV();return{con:LGA.con+d,pow:LGA.pow+d,eye:LGA.eye+d,st:LGA.st+d,ct:LGA.ct+d,hr:1}}
+function wNorm(){const d=LDV(),n=lgN();/* 全壘打係數跟例行賽一樣，杯賽才不會特別難打全壘打 */return{con:LGA.con+d,pow:LGA.pow+d,eye:LGA.eye+d,st:LGA.st+d,ct:LGA.ct+d,hr:n?n.hr:1,hk:1}}
 /* ---- 明星賽：分兩隊，球迷票選 ---- */
 function wAsg(){const L=[];F.teams.forEach(t=>t.roster.forEach(p=>{if(lv1(p)&&!hurt(p))L.push({p,t})}));const k=F.w.k,v=new Map(L.map(x=>[x.p.id,Math.round(asgVote(x.p)*(k==='MLB'?26000:k==='NPB'?5200:9000))])),vs=p=>v.get(p.id)||0,
  SD=k==='MLB'?[['美聯明星隊','#c8203c',x=>x.t.lgx==='AL'],['國聯明星隊','#1f4f9e',x=>x.t.lgx==='NL']]:k==='NPB'?[['中央聯盟','#0f8a5a',x=>x.t.lgx==='中央'],['太平洋聯盟','#2a7fc0',x=>x.t.lgx==='太平洋']]:[['夢幻明星隊','#1f5fd6',x=>x.t.i%2===0],['分享明星隊','#d0402f',x=>x.t.i%2===1]];
@@ -5227,7 +5227,7 @@ $('start').addEventListener('click',()=>quickGo());
 
 /* ================= 經營模式 ================= */
 const KEY='baodao-franchise-v1';
-function save(){if(F&&F.off)slimSM(F.off.sm);if(F)F.savedAt=Date.now();if(F&&F.w){wSave();return}if(F&&F.cr){saveCareer();crCloudQ();return}try{localStorage.setItem(KEY,JSON.stringify(F));window.__saveErr=null}catch(e){window.__saveErr=1}cloudQueue()}
+function save(){if(F&&F.off)slimSM(F.off.sm);if(F)F.savedAt=Date.now();if(F&&F.w){wSave();return}if(F&&F.cr){saveCareer();crCloudQ();return}try{localStorage.setItem(KEY,JSON.stringify(F));window.__saveErr=null}catch(e){/* 空間不夠：先存精簡版（少留幾場 Box Score 和爭霸賽的逐場成績），進度不會丟 */try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},F,{boxes:(F.boxes||[]).slice(0,5),epc:null,epv:null,news:F.news.slice(0,60)})));window.__saveErr=null}catch(e2){window.__saveErr=1}}cloudQueue()}
 /* ===== 雲端存檔：存在雲端代碼底下，換手機或清掉瀏覽器資料也不會不見 =====
    存檔先 gzip 壓縮再切成數段存；存完最後寫 meta（時間、球隊、球季），讀的時候照 meta 的段數拼回去 */
 const CLOUD={km:[null,null,null],kq:{},st:'init',db:null,uid:null,meta:null,t:null,busy:0,last:0,err:''};
@@ -5362,7 +5362,7 @@ function engineTeam0(t){if(t.i===F.me)rnFix();const GL=gameLineup(t),L=GL.L,sp=t
  return{n:t.n,a:t.a,c:t.c,pk:t.pk,js:t.js,lg:t.lg,i:t.i,pi:0,order:[0],bench,
   def:defOf(L,GL.pos)+(t.i===F.me?coK('def')*2.5:0),bat:L.map(p=>{const e=batAdj(p);return{ref:p,name:p.name,pos:PN[GL.pos[p.id]]||p.pos,con:Math.round(e.con),pow:Math.round(e.pow),eye:Math.round(e.eye),spd:p.spd||55,def:effDef(p,GL.pos[p.id]||'DH'),num:p.num||(p.id*37%98+1),song:SONGS[Math.abs(p.id)%SONGS.length],lh:lhOf(p,'b'),ab:0,h:0,hr:0,rbi:0,bb:0,k:0,d2:0,d3:0}}),
   pit:[sp,...pen].map((p,k)=>{const e=enOf(p)/100,m=Math.max(8,Math.round((k?26+p.sta*.3:60+p.sta*.55)*(.45+.55*e)));return{ref:p,lh:lhOf(p,'t'),name:p.name,role:k?roleN(p):'先發',rrole:k?(p.role==='SP'?'RP':p.role||'RP'):'SP',el:0,vel:Math.round(p.vel-(1-e)*3),ctrl:Math.round(p.ctrl-(1-e)*15),stuff:Math.round(p.stuff-(1-e)*15),sta:m,max:m,reps:p.reps,pc:0}})}}
-function myMatch(){if(F.phase==='season')return multi()&&dayDone(F.me)?null:F.sched[F.day].find(([a,h])=>a===F.me||h===F.me);if(F.phase==='po'&&(F.po.a===F.me||F.po.b===F.me))return poMatch();return null}
+function myMatch(){if(F.phase==='season')return dayDone(F.me)?null:F.sched[F.day].find(([a,h])=>a===F.me||h===F.me);if(F.phase==='po'&&(F.po.a===F.me||F.po.b===F.me))return poMatch();return null}
 function playMine(key){if(F.midPending)return;const m=myMatch();if(!m)return;const[a,h]=m;if(dvOn(a,h)){const o=+dvSide(a,h);if(o!==F.me){clubSwap(o);clubRe()}}U.dvS=null;const kind=F.phase==='season'?'season':'po';
  hideOv();$('hub').hidden=true;$('gameView').hidden=false;window.scrollTo(0,0);snd('pop');
  newGame([engineTeamFr(F.teams[a]),engineTeamFr(F.teams[h])],h===F.me?1:0,F.diff,9,kind==='po'||(F.w&&F.w.k==='MLB')?15:12,key?{a,h,kind,key:1}:{a,h,kind});if(!key&&kind!=='po'&&isRv(a,h))setTimeout(()=>flash('宿敵戰',`${F.teams[a].a} 對 ${F.teams[h].a}`,'#ff8a5c'),300);else if(!key&&dvOn(a,h))setTimeout(()=>flash('自家對決',`你操作${F.teams[F.me].a}`,'#ffd84d'),300)}
@@ -5447,7 +5447,7 @@ const V={};V.news=()=>Vnews();V.world=()=>wWorldV();
 const saveWarn=()=>window.__saveErr?`<div class="pane" style="border:2px solid #ff8a7f"><p class="err" style="margin:0">⚠️ 存檔失敗：瀏覽器的儲存空間不夠。請到「球團」分頁先匯出存檔備份。</p></div>`:'';
 V.home=()=>{
  if(F.phase==='season'&&F.midPending)return asgHTML()+midHTML();
- if(F.phase==='season'&&multi()&&dayDone(F.me)){const L=dayLeft(),x=F.results[0];return`<section class="pane"><div class="ph"><h3>今天打完了</h3><small>${F.half?'下':'上'}半季 第 ${F.day%F.len+1}/${F.len} 天</small></div>${x?`<p style="text-align:center;font:700 20px 'Noto Sans TC';margin:6px 0">${x.r==='勝'?'擊敗':x.r==='敗'?'不敵':'戰平'}${esc(F.teams[x.opp].a)} ${x.my} : ${x.th}</p>`:''}<p class="tip">你管的其他球隊今天還沒打。可以換過去親自打，或直接模擬。</p>${L.map(i=>{const m=dayMatch(i);return`<button class="go" data-act="clubT" data-i="${i}" style="margin-top:8px">換到${esc(F.teams[i].a)}（對${esc(F.teams[m[0]===i?m[1]:m[0]].a)}）</button>`}).join('')}<button class="btn" style="width:100%;margin-top:8px" data-act="dayEnd">模擬今天剩下的比賽</button></section>`+todoHTML()+recentHTML()+newsHTML(4)}
+ if(F.phase==='season'&&dayDone(F.me)){const L=dayLeft(),x=F.results[0];return`<section class="pane"><div class="ph"><h3>今天打完了</h3><small>${F.half?'下':'上'}半季 第 ${F.day%F.len+1}/${F.len} 天</small></div>${x?`<p style="text-align:center;font:700 20px 'Noto Sans TC';margin:6px 0">${x.r==='勝'?'擊敗':x.r==='敗'?'不敵':'戰平'}${esc(F.teams[x.opp].a)} ${x.my} : ${x.th}</p>`:''}${L.length?'<p class="tip">你管的其他球隊今天還沒打。可以換過去親自打，或直接模擬。</p>':''}${L.map(i=>{const m=dayMatch(i);return`<button class="go" data-act="clubT" data-i="${i}" style="margin-top:8px">換到${esc(F.teams[i].a)}（對${esc(F.teams[m[0]===i?m[1]:m[0]].a)}）</button>`}).join('')}<button class="btn" style="width:100%;margin-top:8px" data-act="dayEnd">模擬今天剩下的比賽</button></section>`+todoHTML()+recentHTML()+newsHTML(4)}
  if(F.phase==='season'){const[a,h]=myMatch();const d=F.day%F.len+1;
   return fwHTML()+`<section class="pane"><div class="ph"><h3>今日比賽</h3><small>${F.half?'下':'上'}半季 第 ${d}/${F.len} 天</small></div>${isRv(a,h)?`<p style="margin:0 0 6px;padding:6px 10px;border-radius:10px;background:rgba(200,50,30,.22);font-weight:800;text-align:center">⚔️ 宿敵戰・本季 ${(F.rv.h[a===F.me?h:a]||[0,0,0]).slice(0,2).map((x,i)=>x+[' 勝',' 敗'][i]).join(' ')}</p>`:''}
   <div class="vs">${tmCard(a)}<em>@</em>${tmCard(h)}</div>${dvPick(a,h)}
@@ -6019,7 +6019,7 @@ function poCeleb(go){const oP=isPO()&&F&&F.cr&&G.fr.kind==='os'?osCelP():null;if
  let done=0;const fin=()=>{if(done)return;done=1;clearInterval(bz);el.hidden=true;el.onclick=null;fig.removeEventListener('pointerdown',fin);if(G===g){G.scene=null;go()}};el.onclick=fin;setTimeout(()=>fig.addEventListener('pointerdown',fin),900);setTimeout(fin,D)}
 /* 封王遊行：雙層巴士開過市區，不管是親自打的還是模擬的都會有 */
 let PARA=null;
-async function paraOpen(){const el=$('para'),h=F.history.find(x=>x.champ===F.me);if(!h||PARA)return;const t=myT(),R=t.roster.slice().filter(lv1).sort((a,b)=>fameOf(b)-fameOf(a)).slice(0,9),im=await Promise.all(R.map(p=>pImg(p,t.c,t.a))),lg=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=logoURL(t)});
+async function paraOpen(){const el=$('para'),h=F.history.find(x=>x.champ===F.me);if(!h||PARA)return;const t=myT(),R=t.roster.slice().filter(lv1).sort((a,b)=>fameOf(b)-fameOf(a)).slice(0,9),im=await Promise.all(R.map(p=>pImg(p,t.c,t.a))),lg=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=logoURL(t)});if(!F||!F.history||PARA)return;
  const nth=F.history.filter(x=>x.champ===F.me).length,cr=Math.round((8+F.fin.pop*.55+Math.min(20,nth*.3))*(.9+hashS('p'+h.y)%20/100)*10)/10,mv=(F.off&&F.off.sm&&F.off.sm.awards||[]).find(a=>/台灣大賽 MVP/.test(a[0]));
  el.innerHTML=`<canvas id="paraC"></canvas><div class="pt"><small>${h.y} 封王遊行</small><h2>${esc(t.n)}</h2><p>隊史第 ${nth} 座總冠軍・${h.w} 勝 ${h.l} 敗</p></div><div class="pb"><p><b>${cr} 萬人</b> 湧上街頭${mv&&mv[1]?`<br>${wTr('台灣大賽')} MVP：<b>${esc(mv[1].p?mv[1].p.name:mv[1].n||'')}</b>`:''}</p><div class="two"><button class="btn" id="paraP">做年度海報</button><button class="go" id="paraX" style="margin:0">結束遊行</button></div></div>`;el.hidden=false;
  const c=$('paraC'),X=c.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1),G0=PARA={};snd('cheer',1);let ls=performance.now();
