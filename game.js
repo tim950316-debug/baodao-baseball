@@ -1357,7 +1357,7 @@ function startSeason(){
  F.teams[F.me].roster.forEach(p=>{p.mood=Math.round(((p.mood==null?70:p.mood)+70)/2);if(p.mood>=45)p.wantOut=0});
  F.fin.lastRev=Math.round(F.fin.rev);if(F.fin.att&&F.fin.att.length)F.fin.lastAtt=Math.round(sum(F.fin.att,x=>x)/F.fin.att.length);Object.assign(F.fin,{rev:0,exp:0,att:[]});
  const rk=F.teams.map(t=>({i:t.i,s:teamStr(t)})).sort((a,b)=>b.s-a.s).findIndex(x=>x.i===F.me);
- F.fin.expect=+Math.max(.3,0.6-rk*.04-(F.rb&&!F.rb.done&&F.year>=F.rb.y0&&F.year<=F.rb.y1&&!F.cr?.08:0)).toFixed(2);coInit();try{if(!F.cr)spStart()}catch(e){}bigTick()});try{fwLeague()}catch(e){}manageAll();eachClub(()=>news(`${F.year} 球季開打！老闆期望勝率 ${F.fin.expect.toFixed(3).replace(/^0/,'')}`))}
+ F.fin.expect=+Math.max(.3,0.6-rk*.04-(F.rb&&!F.rb.done&&F.year>=F.rb.y0&&F.year<=F.rb.y1&&!F.cr?.08:0)).toFixed(2);coInit();try{if(!F.cr)spStart()}catch(e){}bigTick()});try{fwLeague()}catch(e){}manageAll();try{rhSync()}catch(e){}eachClub(()=>news(`${F.year} 球季開打！老闆期望勝率 ${F.fin.expect.toFixed(3).replace(/^0/,'')}`))}
 function starOf(box){const b=box.slice().sort((x,y)=>(y.hr*4+y.h*1.5+y.rbi)-(x.hr*4+x.h*1.5+x.rbi))[0];if(!b||!b.h)return'';return`${b.p.name} ${b.h}安${b.hr?b.hr+'轟':''}${b.rbi?b.rbi+'打點':''}`}
 /* ===== 弱隊翻身：重建計畫、聯盟分潤、球迷的耐心 ===== */
 const rbOn=()=>!!(F&&!F.cr&&F.rb&&!F.rb.done&&F.year>=F.rb.y0&&F.year<=F.rb.y1),rbNext=()=>!!(F&&!F.cr&&F.rb&&!F.rb.done&&F.year<F.rb.y0);
@@ -1453,6 +1453,12 @@ const opsOf=s=>s.ab?(s.h+s.bb)/(s.ab+s.bb)+(s.h+s.d2+2*s.d3+3*s.hr)/s.ab:0;
 const allPlayers=()=>F.teams.flatMap(t=>t.roster.map(p=>({p,t})));
 /* 能力變化紀錄：每個休賽季成長／退化後記一筆 */
 const rateSnap=(p,y)=>isP(p)?[y,p.age,ovr(p),p.vel,p.ctrl,p.stuff,p.sta]:[y,p.age,ovr(p),p.con,p.pow,p.eye,p.spd,p.def];
+/* 春訓加的能力也寫進當年的能力變化：第 9 格存 [項目,加多少]。舊存檔這一年的也補上 */
+const RHK={vel:3,ctrl:4,stuff:5,sta:6,con:3,pow:4,eye:5,spd:6,def:7};
+function rhCamp(p){const g=p.cg;if(!g||!g[2]||!RHK[g[1]])return;const e=(p.rh||[]).find(x=>x[0]===g[0]);if(!e||e[8])return;const i=RHK[g[1]];e[i]=Math.max(e[i],Math.min(p[g[1]],e[i]+g[2]));if(e.length<8)e[7]=null;
+ const q=Object.assign({},p);(isP(p)?['vel','ctrl','stuff','sta']:['con','pow','eye','spd','def']).forEach((k,n)=>q[k]=e[n+3]);e[2]=ovr(q);e[8]=[g[1],g[2]];p.pk=Math.max(p.pk||0,e[2])}
+/* 開季時照實際能力更新當年那一筆（二軍基地等休賽季後面才加的也算進去），保留春訓的記號 */
+function rhSync(){F.teams.forEach(t=>t.roster.forEach(p=>{const e=(p.rh||[]).find(x=>x[0]===F.year);if(!e)return;const q=rateSnap(p,F.year);for(let i=1;i<q.length;i++)e[i]=q[i]}))}
 function develop(p,my){const o0=ovr(p);p.pk=Math.max(p.pk||0,o0);if(!p.rh||!p.rh.length)p.rh=[rateSnap(p,F.year)];p.age++;const a=p.age,gap=Math.max(0,p.pot-o0);
  const d=a<=25?gap*rnd(.15,.45):a<=29?gap*rnd(0,.35)+rnd(-1,1):a<=31?rnd(-1.5,1.5):a<=34?rnd(-2.5,.5):a<=37?rnd(-4,0):rnd(-6,-1),dc=my?coDev(p)+(rbOn()&&p.age<=26?1:0):0,cz=crIs(p)?(a<=30?.3*(d>0?grOf()[3]:1):.7):1;
  (isP(p)?['ctrl','stuff']:['con','pow','eye','def']).forEach(k=>p[k]=clamp(Math.round(p[k]+(d+dc)*cz+rnd(-2,2)*(cz<1?.4:1)),15,99));if(my)coDevSp(p);
@@ -1529,7 +1535,7 @@ function epKeep(){if(!F||F.cr||!F.history||!F.history.length)return;const S=F.tm
 /* 沒有當年陣容紀錄：從球員的逐年成績找回來 */
 function epFind(y){const a=F.teams[F.me].a,seen=new Set(),L=[],d=epDev();
  const scan=o=>{if(o.tw||seen.has(o.id))return;seen.add(o.id);const c=(o.car||[]).find(c=>c.y===y&&c.t===a);if(!c)return;const last=Math.max(...o.car.map(x=>x.y)),age=o.age?Math.max(18,o.age-((o.y||last)-y)):27,h=o.lb||o.lt?(o.lb==='L'?1:0)+(o.lt==='L'?2:0):(lhOf(o,'b')?1:0)+(lhOf(o,'t')?2:0),rh=(o.rh||[]).find(x=>x[0]===y),tc=o.twp&&(o.twp.car||[]).find(c=>c.y===y);
-  const add=(P,x,R)=>{if(P?(x.outs||0)<30:(x.pa||x.ab||0)<30)return;let v;if(R&&R.length===(P?7:8))v=P?[R[3],R[4]-d.p,R[5]-d.p,R[6]]:[R[3]-d.b,R[4]-d.b,R[5]-d.b,R[6],R[7]];
+  const add=(P,x,R)=>{if(P?(x.outs||0)<30:(x.pa||x.ab||0)<30)return;let v;if(R&&(P?R.length===7||R[7]===null:R.length>=8&&R[7]!=null))v=P?[R[3],R[4]-d.p,R[5]-d.p,R[6]]:[R[3]-d.b,R[4]-d.b,R[5]-d.b,R[6],R[7]];
    else if(P){const w=x.outs/(x.outs+150),ip=x.outs/3,q=(4.1-(x.er||0)*9/ip)*7*w;v=[146+q*.15,clamp(LGA.ct+q*.8+(3.2-(x.bb||0)*9/ip)*2.5*w,40,95),clamp(66+q+((x.k||0)*9/ip-7)*1.8*w,40,96),epRole(x)==='SP'?76:42]}
    else{const pa=x.pa||x.ab*1.12,w=pa/(pa+150),ab=x.ab||1;v=[clamp(60.5+(x.h/ab-.262)*260*w,40,96),clamp(58+((x.hr||0)/ab-.027)*620*w,30,97),clamp(60+((x.bb||0)/pa-.085)*300*w,35,96),clamp(52+(x.sb||0)*1.1,35,95),66]}
    const k=Object.values(PC).includes(o.pos)||PC[o.pos]?o.pos:'一壘';L.push([o.id,o.name,P?1:0,P?epRole(x,o.role):k,P?0:(o.pos2||[]).slice(0,3),age,h,v.map(n=>Math.round(n)),P?pitLn(x):batLn(x),x.pa||x.outs||0])};
@@ -2023,7 +2029,7 @@ const brkCan=p=>!p.tw&&p.age<=BRK.age&&(p.bk||0)<BRK.life&&brkUp(p)+brkUpT(p)>0&
 function brkDo(id){const t=F.teams[F.me],p=t.roster.find(q=>q.id===id);if(!p||!brkOK()||!brkCan(p))return'這位球員現在不能突破';if(brkL().length>=BRK.n)return`今年的 ${BRK.n} 個名額用完了`;if(F.fin.cash<BRK.c)return'現金不夠';
  const a=p.pot,u=brkUp(p),v=brkUpT(p);if(!F.brk||F.brk.y!==F.year+1)F.brk={y:F.year+1,L:[]};F.fin.cash-=BRK.c;F.fin.exp=(F.fin.exp||0)+BRK.c;p.pot=a+u;if(p.twp)p.twp.pot+=v;p.bk=(p.bk||0)+1;F.brk.L.push({id,a,b:p.pot});news(`💥 ${p.name} 突破潛力：${p.twp?'打擊 ':''}${a} → ${p.pot}${p.twp?`、投球 ${p.twp.pot-v} → ${p.twp.pot}`:''}`);return''}
 function campApply(){const C=F.camp;if(!C||C.y!==F.year||C.done)return;C.done=1;F.cpX=0;const t=F.teams[F.me],res=[];
- C.L.forEach(x=>{const p=t.roster.find(q=>q.id===x.id);if(!p)return;const g=Math.round((campGain(p,x.k)+rint(2))*(1+fac('gym')*.08)),cap=x.k==='vel'?VMAX:99,o0=p[x.k]||50;p[x.k]=Math.min(cap,o0+g);p.cg=[F.year,x.k,p[x.k]-o0];res.push(`${p.name} ${CAMPK[x.k]} +${p[x.k]-o0}`)});
+ C.L.forEach(x=>{const p=t.roster.find(q=>q.id===x.id);if(!p)return;const g=Math.round((campGain(p,x.k)+rint(2))*(1+fac('gym')*.08)),cap=x.k==='vel'?VMAX:99,o0=p[x.k]||50;p[x.k]=Math.min(cap,o0+g);p.cg=[F.year,x.k,p[x.k]-o0];rhCamp(p);res.push(`${p.name} ${CAMPK[x.k]} +${p[x.k]-o0}`)});
  F.fin.cash-=30*C.L.length;F.fin.exp=(F.fin.exp||0)+30*C.L.length;if(res.length)news(`🏋️ 春訓特訓成果：${res.join('、')}`)}
 const draftScore=p=>potCons(p)*.7+ovr(p)*.3;
 function draftOrderNow(){if(F.nextOrder&&F.nextOrder.y===F.year)return{order:F.nextOrder.order,why:F.nextOrder.why,fixed:1};
@@ -2102,7 +2108,7 @@ function faStatFix(){if(!F||F.phase==='off')return;const same=(a,b)=>!!(a&&b)&&(
 /* 存檔重新載入後，到期名單和隊伍裡的成員會變成兩份資料，重新接回同一份；也清掉市場上重複的人 */
 function chLink(){const C=F.ch;if(!C||!C.sq)return;const me=C.sq[F.me],on=new Set(C.sq.flatMap(s=>s.m.map(m=>m.id)));if(!me)return;C.exp=(C.exp||[]).map(x=>me.m.find(m=>m.id===x.id)).filter(m=>m&&m.yrs<=0&&!(C.grad||[]).includes(m.id));
  if(F.phase==='off')me.m.forEach(m=>{if(m.yrs<=0&&!C.exp.includes(m)&&!(C.grad||[]).includes(m.id)){if(m.ask==null)m.ask=chSal(m);C.exp.push(m)}});C.fa=(C.fa||[]).filter(m=>!on.has(m.id))}
-function rebuildNames(){if(F&&F.teams){fixRefs();normAll();osFixAll();osTmAll();faStatFix();if(F.mg)F.mg=F.mg.filter(i=>i===F.me||F.clubs&&F.clubs[i]&&F.clubs[i].fin);chInit();eachClub(()=>{chLink();coInit();try{spFix()}catch(e){}try{facRefund()}catch(e){}});try{hofVet()}catch(e){}}NAMES.clear();allPlayers().forEach(x=>NAMES.add(x.p.name));(F.fa||[]).forEach(p=>NAMES.add(p.name));(F.os||[]).forEach(p=>NAMES.add(p.name));(F.alum||[]).forEach(a=>NAMES.add(a.n));(F.hof||[]).forEach(x=>NAMES.add(x.name));if(F.mid)F.mid.pool.forEach(p=>NAMES.add(p.name))}
+function rebuildNames(){if(F&&F.teams){fixRefs();normAll();osFixAll();osTmAll();faStatFix();if(F.mg)F.mg=F.mg.filter(i=>i===F.me||F.clubs&&F.clubs[i]&&F.clubs[i].fin);chInit();eachClub(()=>{chLink();coInit();try{spFix()}catch(e){}try{facRefund()}catch(e){}});try{hofVet()}catch(e){}F.teams.forEach(t=>t.roster.forEach(p=>{if(p.cg)try{rhCamp(p)}catch(e){}}))}NAMES.clear();allPlayers().forEach(x=>NAMES.add(x.p.name));(F.fa||[]).forEach(p=>NAMES.add(p.name));(F.os||[]).forEach(p=>NAMES.add(p.name));(F.alum||[]).forEach(a=>NAMES.add(a.n));(F.hof||[]).forEach(x=>NAMES.add(x.name));if(F.mid)F.mid.pool.forEach(p=>NAMES.add(p.name))}
 function fillMin(){const t=F.teams[F.me];let n=0;const cnt=()=>t.roster.filter(p=>!isP(p)).length;
  while(actOf(t).filter(p=>!isP(p)).length<10){const p=genPlayer('B',rnd(.25,.35),23+rint(7),0);p.sal=3;p.yrs=1;place(t,p);t.roster.push(p);n++;if(p.lv===2)break}
  while(actOf(t).filter(isP).length<10){const p=genPlayer(Math.random()<.5?'SP':'RP',rnd(.25,.35),23+rint(7),0);p.sal=3;p.yrs=1;place(t,p);t.roster.push(p);n++;if(p.lv===2)break}
@@ -6490,10 +6496,11 @@ function pathHTML(p,t){const P=isP(p),Y={};
  return`<h3>球隊經歷</h3><p style="margin:0;line-height:1.8">${seg.map(s=>`<b>${esc(s.t)}</b><small>（${s.a}${s.b>s.a?'–'+(t&&s.t===t.a&&s===seg[seg.length-1]?'':s.b):t&&s.t===t.a&&s===seg[seg.length-1]&&s.a<cur?'–':''}）</small>`).join(' → ')}</p>
  ${mv.length?`<div style="margin-top:6px;line-height:1.8">${mv.map(m=>`<div><small>${m[0]}</small>　${esc(m[1])}　${m[2]?esc(m[2])+' → ':''}<b>${esc(m[3])}</b>${m[4]?' <small style="opacity:.7">（由成績紀錄推得）</small>':''}</div>`).join('')}</div>`:''}`}
 function rateHistHTML(p){const R=(p.rh||[]).slice();if(!R.length)return'';const P=isP(p);
- const th=['年度','年齡','整體'].concat(P?['球速','控球','威力','耐力']:['巧打','力量','選球','速度','守備']);
+ const th=['年度','年齡','整體'].concat(P?['球速','控球','球威','耐力']:['巧打','力量','選球','速度','守備']);
  const dv=(v,o)=>{if(o==null||v===o)return`${v}`;const d=v-o;return`${v}<small style="color:${d>0?'var(--good)':'#ff8a7f'}"> ${d>0?'+':''}${d}</small>`};
- const rows=R.map((r,i)=>{const o=R[i-1];return`<tr><td>${r[0]}</td><td>${r[1]}</td>${r.slice(2).map((v,k)=>`<td${k===0?' style="font-weight:700"':''}>${dv(v,o&&o[k+2])}</td>`).join('')}</tr>`}).reverse().join('');
- return`<h3>能力變化</h3><div class="scroll"><table class="box" style="white-space:nowrap"><tr>${th.map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div><p class="tip" style="margin-top:4px">每個休賽季成長或退化後記一筆，年度是那一季開打時的能力。${R.length<2?'這個功能剛加入，下個休賽季開始會有變化紀錄。':''}</p>`}
+ /* 球季中又長了（親自打二軍比賽等）：多一列「現在」 */{const l=R[R.length-1],on=F.teams.some(t=>t.roster.includes(p))||F.fa.includes(p);if(on&&l){const c=rateSnap(p,'現在');if(c.slice(3).some((v,i)=>v!==l[i+3]))R.push(c)}}
+ const rows=R.map((r,i)=>{const o=R[i-1];return`<tr><td>${r[0]}</td><td>${r[1]}</td>${r.slice(2,P?7:8).map((v,k)=>`<td${k===0?' style="font-weight:700"':''}>${dv(v,o&&o[k+2])}${r[8]&&RHK[r[8][0]]===k+2?`<br><small style="color:#ffd84d">🏋️ 春訓 +${r[8][1]}</small>`:''}</td>`).join('')}</tr>`}).reverse().join('');
+ return`<h3>能力變化</h3><div class="scroll"><table class="box" style="white-space:nowrap"><tr>${th.map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div><p class="tip" style="margin-top:4px">年度是那一季開打時的能力，已經包含春訓加的（🏋️）。${R.length<2?'這個功能剛加入，下個休賽季開始會有變化紀錄。':''}</p>`}
 const HON_ORDER=['年度 MVP','台灣大賽 MVP','季後挑戰賽 MVP','最佳十人','金手套','打擊率王','全壘打王','打點王','盜壘王','勝投王','防禦率王','三振王','救援王','中繼王','年度最佳終結者','年度最佳中繼','新人王'];
 function honHTML(list){if(!list||!list.length)return'';const G={};
  list.forEach(x=>{const m=x.match(/^(\d{4})\s+(.+?)(?:（(.+)）)?$/);if(!m)return;(G[m[2]]=G[m[2]]||[]).push({y:+m[1],pos:m[3]||''})});
