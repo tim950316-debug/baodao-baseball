@@ -1385,7 +1385,7 @@ function fwAfter(ai,hi,home,opp){const now=fwList().filter(p=>p.farewell===F.yea
 /* 開季：其他球隊的老將宣布這是最後一年 */
 function fwLeague(){const L=[];F.teams.forEach(t=>{if(mineT(t.i))return;t.roster.forEach(p=>{if(!p.tw&&!p.farewell&&p.age>=36&&lv1(p)&&star(p)&&Math.random()<(p.age>=38?1:p.age>=37?.6:.35)){p.farewell=F.year;L.push(`${t.a} ${p.name}（${p.age} 歲）`)}})});if(L.length)news(`🎖️ 老將宣布這是最後一個球季：${L.slice(0,4).join('、')}`)}
 /* 引退式要用的生涯資料 */
-function byeInfo(p){const P=isP(p),T=careerTot(p,P),ys=(p.car||[]).length+(F.phase==='off'?0:1),g=F.fwG&&F.fwG.y===F.year?F.fwG.L.filter(x=>x.id===p.id):[];return{P,T,ys,g}}
+function byeInfo(p){const P=isP(p),T=liveTot(p,P),ys=(p.car||[]).length+(F.phase==='off'?0:1),g=F.fwG&&F.fwG.y===F.year?F.fwG.L.filter(x=>x.id===p.id):[];return{P,T,ys,g}}
 function finishGame(ai,hi,res,kind){
  const MD=[ai,hi].map(i=>mineT(i)?withClub(i,()=>(1-fac('med')*.08)*coInj()):1);if(kind!=='nt')hbAfter(ai,hi,res,kind);const runs=res.runs,bid=makeBox(ai,hi,res,kind);
  res.used.forEach((s,k)=>s.forEach(u=>{const pc=u.pc||u.outs*5;u.p.en=Math.max(0,Math.round(enOf(u.p)-(15+pc*1.2)*(traitOf(u.p)==='iron'?.8:1)));
@@ -1898,9 +1898,15 @@ function archive(p,t){if(p.lg)return;const P=isP(p),T=careerTot(p,P,false),G=P?T
 function faLost(old){const keep=new Set((F.fa||[]).map(p=>p.id));old.forEach(p=>{if(!keep.has(p.id)&&!p.lg&&!F.teams.some(t=>t.roster.includes(p)))archive(p,null)})}
 /* 歷史排行：現役 + 已離開聯盟 + 名人堂 */
 const LB_B=[['h','安打'],['hr','全壘打'],['rbi','打點'],['sb','盜壘'],['g','出賽'],['d2','二壘安打'],['d3','三壘安打'],['bb','四壞球'],['avg','打擊率']],LB_P=[['w','勝投'],['sv','救援'],['hld','中繼'],['k','三振'],['ip','投球局數'],['g','出賽'],['era','防禦率']];
+/* 生涯合計加上正在打的這一季（季末結算後就已經寫進 car，不會重複算） */
+const seaOn=p=>F.phase!=='off'&&!p.lg&&!(p.car||[]).some(c=>c.y===F.year);
+function liveTot(p,P,os){if(P==null)P=isP(p);const T=careerTot(p,P,os);if(seaOn(p)){const o=P?T.ps:T.s,n=P?p.ps:p.s;for(const k in n||{})if(typeof n[k]==='number'&&k!=='gp')o[k]=(o[k]||0)+n[k]}return T}
+/* 單季紀錄：已經存下的加上這一季進行中的成績 */
+function recLive(c,P){const L=((F.rec1||{})[c]||[]).slice(),G=2*F.len;F.teams.forEach(t=>t.roster.forEach(p=>{if(isP(p)!==P||!seaOn(p)||L.some(r=>r.id===p.id&&r.y===F.year))return;const v=recVal(c,p.s||{},p.ps||{},G);if(v!=null)L.push({id:p.id,n:p.name,y:F.year,tm:t.a,v,now:1})}));
+ return L.sort((a,b)=>c==='era'?a.v-b.v:b.v-a.v).slice(0,10)}
 function leagueAll(){const L=[],seen=new Set();
- F.teams.forEach(t=>t.roster.forEach(p=>{const P=isP(p),T=careerTot(p,P,false);seen.add(p.id);L.push({id:p.id,n:p.name,P,tm:t.a,st:'現役',t:P?T.ps:T.s,live:1})}));
- (F.fa||[]).concat(F.os||[]).forEach(p=>{if(seen.has(p.id))return;const P=isP(p),T=careerTot(p,P,false);if(!(P?T.ps.g:T.s.g))return;seen.add(p.id);L.push({id:p.id,n:p.name,P,tm:p.lg||'',st:p.lg?'旅外中':'自由球員',t:P?T.ps:T.s,live:1})});
+ F.teams.forEach(t=>t.roster.forEach(p=>{const P=isP(p),T=liveTot(p,P,false);seen.add(p.id);L.push({id:p.id,n:p.name,P,tm:t.a,st:'現役',t:P?T.ps:T.s,live:1})}));
+ (F.fa||[]).concat(F.os||[]).forEach(p=>{if(seen.has(p.id))return;const P=isP(p),T=liveTot(p,P,false);if(!(P?T.ps.g:T.s.g))return;seen.add(p.id);L.push({id:p.id,n:p.name,P,tm:p.lg||'',st:p.lg?'旅外中':'自由球員',t:P?T.ps:T.s,live:1})});
  const hof=new Map((F.hof||[]).map((x,i)=>[x.id,i]));
  (F.alum||[]).forEach(a=>{if(seen.has(a.id))return;seen.add(a.id);L.push({id:a.id,n:a.n,P:!!a.P,tm:a.tm,st:`${a.ry} 退休`,t:a.t,hof:hof.get(a.id)})});
  (F.hof||[]).forEach((x,i)=>{if(seen.has(x.id))return;seen.add(x.id);const T=careerTot({car:x.car,hist:x.hist},x.P,false);L.push({id:x.id,n:x.name,P:x.P,tm:x.team,st:`${x.y} 退休`,t:x.P?T.ps:T.s,hof:i})});
@@ -1924,10 +1930,10 @@ function hofVet(){if(!F||F.hofRe||!F.alum||!F.len)return;F.hofRe=1;const gl=(2*F
  F.alum.forEach(a=>{const T=a.t||{};if(!a.P||relShare(T)<.6||F.hof.some(x=>x.id===a.id))return;const sc=+(((T.w||0)/12+(T.k||0)/220)/gl+relPts(T,gl)).toFixed(1);if(sc>=28)L.push([sc,a])});
  L.sort((a,b)=>a[1].ry-b[1].ry).forEach(([sc,a])=>{F.hof.push({id:a.id,name:a.n,y:a.ry,age:0,P:true,pos:carRole(a.t),team:a.tm,yrs:a.yrs||0,score:Math.max(HOF_BAR,sc),peak:null,f:a.f||0,hon:[],car:[],tot:{s:{},ps:{...a.t}},ntr:[],ntm:[],hist:[],legend:false,num:0,vet:F.year})});
  if(L.length){F.hof.sort((a,b)=>b.y-a.y);try{news(`🏛️ 名人堂資深委員會補選 ${L.length} 位後援投手：${L.map(x=>x[1].n).join('、')}`)}catch(e){}}}
-function hofScore(p){const P=isP(p),T=careerTot(p,P),gl=(2*F.len)/120;let h=0;
+function hofScore(p,live){const P=isP(p),T=(live?liveTot:careerTot)(p,P),gl=(2*F.len)/120;let h=0;
  (p.hon||[]).forEach(x=>{h+=/(經典賽|12強|錦標賽) MVP/.test(x)?2:/明星賽 MVP|全壘打大賽|冠軍$/.test(x)?.5:/台灣大賽 MVP/.test(x)?2:/挑戰賽 MVP/.test(x)?1:/MVP/.test(x)?4:/最佳十人/.test(x)?1.2:/金手套/.test(x)?.8:/新人王/.test(x)?.5:/最佳終結者|最佳中繼/.test(x)?1.5:/救援王|中繼王/.test(x)?2:1});
  const st=P?(T.ps.w||0)/12+(T.ps.k||0)/220+relPts(T.ps,gl)*gl:(T.s.h||0)/150+(T.s.hr||0)/40+(T.s.rbi||0)/300;
- if(p.twp){const T2=careerTot(p.twp,true).ps;h+=((T2.w||0)/12+(T2.k||0)/220)/gl+Math.max(0,peakOf(p.twp)-72)*.25}
+ if(p.twp){const T2=(live?liveTot:careerTot)(p.twp,true).ps;h+=((T2.w||0)/12+(T2.k||0)/220)/gl+Math.max(0,peakOf(p.twp)-72)*.25}
  const leg=LEGEND[p.name]&&F.preset?(LEGEND[p.name]-65)*1.85:0;
  return+(h+st/gl+Math.max(0,peakOf(p)-72)*.4+leg).toFixed(1)}
 const HOF_BAR=30;
@@ -5958,16 +5964,16 @@ function editSheet(p){const P=isP(p),n=(id,l,v,min,max)=>`<label class="fld">${l
  <div class="two" style="margin-top:8px"><button class="btn" data-act="close">取消</button><button class="btn" data-act="edDel" data-id="${p.id}">刪除這位球員</button></div>`)}
 function histLB(){const P=U.lbp==='P',one=U.lbm==='one',C=one?(P?REC_P:REC_B):(P?LB_P:LB_B),cat=C.some(c=>c[0]===U.lbc)?U.lbc:C[0][0],nm=C.find(c=>c[0]===cat)[1];
  const mode=`<div class="seg">${[['car','生涯排行'],['one','單季紀錄']].map(([k,n])=>`<button class="${(U.lbm||'car')===k?'on':''}" data-act="u" data-k="lbm" data-v="${k}">${n}</button>`).join('')}</div>`;
- if(one){recBackfill();const L=(F.rec1||{})[cat]||[],fm=v=>cat==='avg'?v.toFixed(3).replace(/^0/,''):cat==='era'?v.toFixed(2):Math.round(v);
+ if(one){recBackfill();const L=recLive(cat,P),fm=v=>cat==='avg'?v.toFixed(3).replace(/^0/,''):cat==='era'?v.toFixed(2):Math.round(v);
   return mode+`<div class="seg">${[['B','打者'],['P','投手']].map(([k,n])=>`<button class="${(U.lbp||'B')===k?'on':''}" data-act="u" data-k="lbp" data-v="${k}">${n}</button>`).join('')}</div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${C.map(([k,n])=>`<button class="btn sm" style="${k===cat?'background:var(--acc,#2b6);color:#fff':''}" data-act="u" data-k="lbc" data-v="${k}">${n}</button>`).join('')}</div>
- <div class="pane"><h3>單季${nm}紀錄</h3>${L.length?L.map((r,i)=>`<div class="pr"><span class="no">${i+1}</span><span class="ovr" style="min-width:56px;width:auto;padding:0 6px;${i===0?'background:#b8860b':''}">${fm(r.v)}</span><span class="nm"><b>${esc(r.n)}</b><small>${r.y}・${esc(r.tm)}</small></span></div>`).join(''):'<p class="tip">還沒有紀錄。</p>'}</div>
- <p class="tip">每季結束時更新，打擊率要達規定打席（每場 3.1 打席），防禦率要達規定局數（每場 1 局）。之前球季的紀錄是從現役球員、自由球員和名人堂成員的生涯資料找回來的，已經退休又沒進名人堂的人，單季成績沒有留下來。</p>`}
+ <div class="pane"><h3>單季${nm}紀錄</h3>${L.length?L.map((r,i)=>`<div class="pr"><span class="no">${i+1}</span><span class="ovr" style="min-width:56px;width:auto;padding:0 6px;${i===0?'background:#b8860b':''}">${fm(r.v)}</span><span class="nm"><b>${esc(r.n)}${r.now?'<i class="tag" style="background:#2c8a57">進行中</i>':''}</b><small>${r.y}・${esc(r.tm)}</small></span></div>`).join(''):'<p class="tip">還沒有紀錄。</p>'}</div>
+ <p class="tip">每打完一場就更新，「進行中」是這一季還在打的成績。打擊率要達規定打席（每場 3.1 打席），防禦率要達規定局數（每場 1 局）。之前球季的紀錄是從現役球員、自由球員和名人堂成員的生涯資料找回來的，已經退休又沒進名人堂的人，單季成績沒有留下來。</p>`}
  const R=allTime(cat,P,25);
  return mode+`<div class="seg">${[['B','打者'],['P','投手']].map(([k,n])=>`<button class="${(U.lbp||'B')===k?'on':''}" data-act="u" data-k="lbp" data-v="${k}">${n}</button>`).join('')}</div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${C.map(([k,n])=>`<button class="btn sm" style="${k===cat?'background:var(--acc,#2b6);color:#fff':''}" data-act="u" data-k="lbc" data-v="${k}">${n}</button>`).join('')}</div>
  <div class="pane"><h3>聯盟歷史${nm}排行${R.min?`（${R.min}）`:''}</h3>${R.rows.length?R.rows.map((x,i)=>`<div class="pr" ${x.live?`data-act="pl" data-id="${x.id}"`:x.hof!=null?`data-act="hof" data-i="${x.hof}"`:''}><span class="no">${i+1}</span><span class="ovr" style="min-width:56px;width:auto;padding:0 6px;${i===0?'background:#b8860b':''}">${R.fmt(x.v)}</span><span class="nm"><b>${esc(x.n)}${x.hof!=null?' 🏛️':''}${x.st==='現役'?'<i class="tag">現役</i>':''}</b><small>${x.tm?esc(x.tm)+'・':''}${esc(x.st)}</small></span></div>`).join(''):'<p class="tip">還沒有符合資格的球員。</p>'}</div>
- <p class="tip">包含現役、自由球員、旅外中與已離開聯盟的球員，只算中職一軍（遊戲數據加上文字紀錄換算的球季）。文字紀錄沒記二安、三安、四壞的球季不會算進那幾項。這個功能加入之前就退休的人，只有名人堂成員還留有資料。🏛️ 是名人堂成員。</p>`}
+ <p class="tip">每打完一場就更新，這一季的成績也算在內。包含現役、自由球員、旅外中與已離開聯盟的球員，只算中職一軍（遊戲數據加上文字紀錄換算的球季）。文字紀錄沒記二安、三安、四壞的球季不會算進那幾項。這個功能加入之前就退休的人，只有名人堂成員還留有資料。🏛️ 是名人堂成員。</p>`}
 function achHTML(){const A=F.ach||{},n=ACH.filter(a=>A[a[0]]).length;return`<div class="pane"><h3>🏅 成就（${n} / ${ACH.length}）</h3><div style="height:8px;border-radius:5px;background:#26302b;overflow:hidden;margin:6px 0 12px"><i style="display:block;height:100%;width:${n/ACH.length*100}%;background:#f3cf6b"></i></div>
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ACH.slice().sort((a,b)=>(A[b[0]]?1:0)-(A[a[0]]?1:0)).map(a=>{const g=A[a[0]];return`<div style="padding:10px;border-radius:12px;background:${g?'rgba(243,207,107,.13)':'rgba(255,255,255,.035)'};${g?'':'opacity:.62'}"><span style="font-size:22px;${g?'':'filter:grayscale(1)'}">${a[3]}</span><b style="display:block;margin-top:2px">${a[1]}</b><small style="color:#a9b7b0;display:block;line-height:1.4">${a[2]}</small>${g?`<small style="color:#f3cf6b">${g==='past'?'過去已達成':g+' 年達成'}</small>`:''}</div>`}).join('')}</div></div>`}
 /* 解開成就時在球團畫面跳提示；舊存檔第一次開啟會一次補發 */
@@ -6514,8 +6520,11 @@ function honHTML(list){if(!list||!list.length)return'';const G={};
   return`<div><b>${esc(k)}${same&&L[0].pos?'（'+esc(L[0].pos.replace(/(壘|游擊)手$/,'$1'))+'）':''}</b>${L.length>1?` <small>×${L.length}</small>`:''}：${L.map(x=>x.y+(!same&&x.pos?'（'+esc(x.pos.replace(/(壘|游擊)手$/,'$1'))+'）':'')).join('、')}</div>`}).join('')}</div>`}
 function hofLine(x){const T=x.vet?x.tot:careerTot({car:x.car,hist:x.hist},x.P,false),f=v=>v.toFixed(3).replace(/^0/,'');if(x.P){const s=T.ps;return s.outs?`${s.w||0} 勝・${s.sv||0} 救援${s.hld>=20?`・${s.hld} 中繼`:''}・${s.k||0} 三振・防禦率 ${((s.er||0)*27/s.outs).toFixed(2)}`:'—'}
  const s=T.s;return s.ab?`${f(s.h/s.ab)}・${s.h} 安・${s.hr} 轟・${s.rbi} 打點`:'—'}
+/* 現役名人堂進度：照目前生涯（含這一季）算分，每場更新 */
+function hofWatch(){const L=[];F.teams.forEach(t=>t.roster.forEach(p=>{if(p.tw)return;const v=hofScore(p,1);if(v>=HOF_BAR*.5)L.push({p,t,v})}));if(!L.length)return'';L.sort((a,b)=>b.v-a.v);const all=U.hwA,ok=L.filter(x=>x.v>=HOF_BAR).length;
+ return`<div class="pane"><h3>⭐ 現役名人堂進度</h3><p class="tip">照目前的生涯成績算，每打完一場就更新，滿 ${HOF_BAR} 分退休就會入選。現在有 ${ok} 位達標。這一季的獎項要等季末頒獎才會加。</p>${L.slice(0,all?40:8).map(({p,t,v})=>`<div class="pr" data-act="pl" data-id="${p.id}" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm"><b>${esc(p.name)}${v>=HOF_BAR?'<i class="tag" style="background:#b8860b">已達標</i>':''}</b><small>${esc(t.a)}・${isP(p)?carRole(liveTot(p,true,false).ps):p.pos}・${p.age} 歲</small><span class="enb"><i style="width:${Math.min(100,v/HOF_BAR*100)}%;background:${v>=HOF_BAR?'#e0b23c':'#5ea8ff'}"></i></span></span><span class="rt"><b>${v.toFixed(1)}</b> 分</span></div>`).join('')}${L.length>8?`<button class="btn" style="width:100%;margin-top:10px" data-act="u" data-k="hwA" data-v="${all?'':'1'}">${all?'只看前 8 位':`看更多（${Math.min(40,L.length)} 位）`}</button>`:''}</div>`}
 function hofHTML(){const L=F.hof||[];
- return`<div class="pane"><h3>🏛️ 名人堂（${L.length} 人）</h3><p class="tip">球員退休時會依生涯成績（安打、全壘打、打點／勝投、救援（每 15 次 1 分）、中繼（每 12 次 1 分）、三振；後援投手生涯防禦率低於 3.50 再加分；包含文字紀錄裡的中職球季，美職大聯盟、日職一軍、韓職的旅外成績算一半）、獎項（年度 MVP 4 分、台灣大賽 MVP 2、挑戰賽 MVP 1、最佳十人 1.2、金手套 0.8、救援王和中繼王 2、年度最佳終結者和中繼 1.5、其他個人獎 1）和巔峰能力打分數，滿 ${HOF_BAR} 分就入選。開新檔時已經是名將的老將，真實生涯也會算進去。所有球隊的球員都有機會。</p></div>
+ return`<div class="pane"><h3>🏛️ 名人堂（${L.length} 人）</h3><p class="tip">球員退休時會依生涯成績（安打、全壘打、打點／勝投、救援（每 15 次 1 分）、中繼（每 12 次 1 分）、三振；後援投手生涯防禦率低於 3.50 再加分；包含文字紀錄裡的中職球季，美職大聯盟、日職一軍、韓職的旅外成績算一半）、獎項（年度 MVP 4 分、台灣大賽 MVP 2、挑戰賽 MVP 1、最佳十人 1.2、金手套 0.8、救援王和中繼王 2、年度最佳終結者和中繼 1.5、其他個人獎 1）和巔峰能力打分數，滿 ${HOF_BAR} 分就入選。開新檔時已經是名將的老將，真實生涯也會算進去。所有球隊的球員都有機會。</p></div>${hofWatch()}
  ${L.length?L.map((x,i)=>`<div class="pr" data-act="hof" data-i="${i}"><span class="no" style="width:auto;min-width:40px;font-size:12px">${x.y}</span><span class="ovr" style="background:#b8860b">${Math.round(x.score)}</span><span class="nm"><b>${esc(x.name)}${x.f?'<i class="tag">洋</i>':''}</b><small>${esc(x.team)}・${esc(x.pos)}・${x.yrs} 季・${hofLine(x)}${x.hon.length?`・${x.hon.length} 座獎項`:''}</small></span></div>`).join(''):'<div class="pane"><p class="tip">還沒有人入選。等名將退休後，就會出現在這裡。</p></div>'}`}
 function hofSheet(i){const x=(F.hof||[])[i];if(!x)return;
  sheet(`<h2>🏛️ ${esc(x.name)}</h2><p class="tip">${x.vet?`${x.y} 年退休・${x.vet} 年由資深委員會補選入堂`:`${x.y} 年入選名人堂・${x.age} 歲退休`}・代表球隊 ${esc(x.team)}・${esc(x.pos)}・名人堂分數 ${x.score}${x.peak?`・生涯最高整體 ${x.peak}`:''}${x.legend?'・開檔前已是名將':''}</p>
