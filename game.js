@@ -1412,7 +1412,7 @@ function gameClub(ai,hi,res,kind,bid){const runs=res.runs,um=res.mine&&!NWB;
  const st=starOf(res.box[home?1:0]);news(`${RV?'⚔️ 宿敵戰 ':''}${r==='勝'?'擊敗':r==='敗'?'不敵':'戰平'}${opp.a} ${my}:${th}${st?'，'+st:''}`)}
 function advanceSeasonDay(skipUser){
  for(const[a,h]of F.sched[F.day]){if(skipUser&&(a===F.me||h===F.me)||dayDone(a))continue;finishGame(a,h,simGame(a,h),'season')}
- restDay();eachClub(()=>{const c=payroll(F.me)*12/(2*F.len)+facUp()/(2*F.len)+coPay()*12/(2*F.len)+(F.ch?chCostMonth()*12/(2*F.len):0);F.fin.cash-=c;F.fin.exp+=c});try{chDay()}catch(e){}if(F.day%10===9){chTick();eachClub(()=>{try{chRaiseTick()}catch(e){}try{moodTick()}catch(e){}});try{recTick()}catch(e){}}F.day++;if(F.half===1&&F.day-F.len===DEADLINE())news(`⏰ 今天是交易截止日，之後到季後賽結束都不能交易`);if(F.day<2*F.len)manageAll();if(F.day%5===2)aiMidFA();if(F.day%30===15)aiTrades(1);
+ restDay();eachClub(()=>{const c=payroll(F.me)*12/(2*F.len)+facUp()/(2*F.len)+coPay()*12/(2*F.len)+(F.ch?chCostMonth()*12/(2*F.len):0);F.fin.cash-=c;F.fin.exp+=c});try{chDay()}catch(e){}/* 紀錄和里程碑當天就報，不要等到第 10 天 */try{recTick()}catch(e){}if(F.day%10===9){chTick();eachClub(()=>{try{chRaiseTick()}catch(e){}try{moodTick()}catch(e){}});}F.day++;if(F.half===1&&F.day-F.len===DEADLINE())news(`⏰ 今天是交易截止日，之後到季後賽結束都不能交易`);if(F.day<2*F.len)manageAll();if(F.day%5===2)aiMidFA();if(F.day%30===15)aiTrades(1);
  if(F.w)try{wTick()}catch(e){console.warn('世界',e)}
  if(F.day===F.len){const s=standings(0)[0];F.halfChamp=[s.i];news(LCP()?`上半季冠軍：${F.teams[s.i].n}（${s.w}勝${s.l}敗）`:`前半季結束，${F.teams[s.i].n} 戰績最好（${s.w}勝${s.l}敗）`);F.half=1;startMidDraft();asgStart();try{chAsgVote()}catch(e){}}
  else if(F.day===2*F.len){const s=standings(1)[0];F.halfChamp.push(s.i);if(LCP())news(`下半季冠軍：${F.teams[s.i].n}（${s.w}勝${s.l}敗）`);startPlayoffs()}}
@@ -1865,13 +1865,13 @@ function aiTrades(n){if(tradeClosed())return;const A=F.teams.filter(t=>!mineT(t.
 /* 單季紀錄：每個項目保留前 10 名 */
 const REC_B=[['avg','打擊率'],['h','安打'],['hr','全壘打'],['rbi','打點'],['sb','盜壘']],REC_P=[['w','勝投'],['era','防禦率'],['k','三振'],['sv','救援'],['hld','中繼']];
 function recVal(c,s,ps,G){if(c==='avg')return(s.pa||s.ab*1.12||0)>=G*3.1&&s.ab?s.h/s.ab:null;if(c==='era')return ps.outs>=G*3&&ps.er!=null?ps.er*27/ps.outs:null;const v=(REC_B.some(r=>r[0]===c)?s:ps)[c];return v||null}
-/* 破紀錄、生涯里程碑：每 10 天檢查一次，上新聞（每個紀錄每季只報一次） */
+/* 破紀錄、生涯里程碑：每天比賽後檢查，上新聞（每個紀錄每季只報一次） */
 const MILE={hr:[100,200,300,400],h:[1000,1500,2000],w:[100,150],k:[1000,1500,2000],sv:[100,200,300]},MILN={hr:'全壘打',h:'安打',w:'勝',k:'三振',sv:'救援'};
 function recTick(){if(F.phase!=='season')return;recBackfill();F.recNews=F.recNews||{};const RN=F.recNews,y=F.year;
  F.teams.forEach(t=>t.roster.forEach(p=>{const P=isP(p),s=P?p.ps:p.s;if(!s)return;
   (P?REC_P:REC_B).forEach(([c,n])=>{if(c==='avg'||c==='era')return;const v=s[c]||0,L=(F.rec1[c]||[]).filter(r=>r.y!==y),top=L[0];if(!top||v<=top.v||v<5)return;const k=c+y;if(RN[k]===p.id)return;RN[k]=p.id;
    news(`📕 新紀錄！${t.a} ${p.name} 本季第 ${v} ${n==='全壘打'?'支全壘打':n==='安打'?'支安打':n==='盜壘'?'次盜壘':n==='打點'?'分打點':n==='勝投'?'勝':n==='三振'?'次三振':n==='救援'?'次救援':'次中繼'}，打破 ${top.n}（${top.y}）的單季${n}紀錄 ${Math.round(top.v)}`)});
-  Object.keys(MILE).forEach(c=>{if(P!==(c==='w'||c==='k'||c==='sv'))return;const tot=(p.car||[]).filter(x=>x.y!==y).reduce((a,x)=>a+((P?x.ps:x.s)||{})[c]||0,0)+(s[c]||0);
+  Object.keys(MILE).forEach(c=>{if(P!==(c==='w'||c==='k'||c==='sv')||!s[c])return;const tot=(p.car||[]).filter(x=>x.y!==y).reduce((a,x)=>a+(((P?x.ps:x.s)||{})[c]||0),0)+(s[c]||0);
    MILE[c].forEach(m=>{const k='m'+c+m+'_'+p.id;if(tot>=m&&!RN[k]){const before=tot-(s[c]||0);RN[k]=1;if(before<m)news(`🎖️ 生涯里程碑：${t.a} ${p.name} 生涯第 ${m} ${c==='hr'?'支全壘打':c==='h'?'支安打':c==='w'?'勝':c==='k'?'次三振':'次救援'}！`)}})})}))}
 function recUpdate(p,t,y,s,ps,G){G=G||2*F.len;F.rec1=F.rec1||{};const P=isP(p);(P?REC_P:REC_B).forEach(([c])=>{const v=recVal(c,s||{},ps||{},G);if(v==null)return;const L=F.rec1[c]=F.rec1[c]||[];
   if(L.some(r=>r.id===p.id&&r.y===y))return;L.push({id:p.id,n:p.name,y,tm:typeof t==='string'?t:t.a,v});L.sort((a,b)=>c==='era'?a.v-b.v:b.v-a.v);L.length=Math.min(L.length,10)})}
@@ -6726,7 +6726,7 @@ function act(a,d){
   case'campDel':{F.camp.L.splice(+d.i,1);save();renderHub();return}
   case'scout':if(scoutGo(+d.id)){save();renderHub()}return;
   case'mv':{const t=myT(),p=find(t,+d.id);if(!p)return;U.err=movePlayer(t,p,+d.to);if($('sheet').hidden===false){$('sheet').hidden=true}break}
-  case'autoLv':{const t=myT();if(F.phase==='season'){t.roster.forEach(p=>{if(!lv1(p)&&p.dn!=null&&F.day<p.dn+DOWN_DAYS(p))p.hold=1})}autoLevels(t);t.roster.forEach(p=>{if(p.hold){if(lv1(p)){p.lv=2}delete p.hold}});fixLineup(t);fixRotation(t);U.err='';news('依能力自動排好一、二軍');break}
+  case'autoLv':{const t=myT(),b0=new Set(t.roster.filter(p=>!p.tw&&lv1(p)).map(p=>p.id));if(F.phase==='season'){t.roster.forEach(p=>{if(!lv1(p)&&p.dn!=null&&F.day<p.dn+DOWN_DAYS(p))p.hold=1})}autoLevels(t);t.roster.forEach(p=>{if(p.hold){if(lv1(p)){p.lv=2}delete p.hold}});fixLineup(t);fixRotation(t);U.err='';const N=t.roster.filter(p=>!p.tw),up=N.filter(p=>lv1(p)&&!b0.has(p.id)),dn=N.filter(p=>!lv1(p)&&b0.has(p.id)),nm=L=>L.slice(0,4).map(p=>p.name).join('、')+(L.length>4?` 等 ${L.length} 人`:'');if(!up.length&&!dn.length){const lk=F.phase==='season'?N.filter(p=>!lv1(p)&&p.dn!=null&&F.day<p.dn+DOWN_DAYS(p)).length:0;toast(`現在的一軍已經是最好的排法，沒有變動${lk?`（另有 ${lk} 人剛下放，還不能升上來）`:''}`)}else{const tx=[up.length?`升上一軍：${nm(up)}`:'',dn.length?`下放：${nm(dn)}`:''].filter(Boolean).join('；');news(`自動排一、二軍　${tx}`);toast(tx)}break}
   case'autoMg':{const t=myT();let p=autoP(t),b=autoB(t);if(d.k==='p')p=!p;else if(d.k==='b')b=!b;else p=b=!(p||b);const on=d.k==='p'?p:b;F.auto=p&&b?1:p?2:b?3:0;if(on&&F.phase!=='off')manage(t);news(`${on?'開啟':'關閉'}${d.k==='p'?'投手的':d.k==='b'?'打者的':''}電腦自動調度${on?'':'，改由你親自安排'}`);break}
   case'asgPlay':asgPlay();break;
   case'asgLive':asgLive(+d.v);return;
