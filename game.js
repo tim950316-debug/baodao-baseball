@@ -1735,6 +1735,14 @@ function oppName(c){const r=a=>a[rint(a.length)];if(c==='日本')return r(JP_S)+
 function oppTeam(c,i){if(F.w){const t=wNat(c,i);if(t)return t}const q=NTQ[c]||.5,R=[],bk=new Set(NAMES);['C','C','1B','2B','3B','SS','LF','CF','RF','1B','SS','CF','DH'].forEach(pos=>R.push(genPlayer('B',q+rnd(-.06,.06),27,1,pos)));
  for(let k=0;k<13;k++)R.push(genPlayer(k<5?'SP':k===5?'CL':'RP',q+rnd(-.06,.06),27,1));F.nid-=26;const used=new Set();R.forEach((p,k)=>{p.id=-1000-i*40-k;let n,g=0;do{n=oppName(c)}while(used.has(n)&&++g<50);used.add(n);p.name=n;p.lv=1});NAMES.clear();bk.forEach(n=>NAMES.add(n));
  const t={i,a:c,n:c,c:'#555',roster:R,lineup:[],pos:{},rotation:[],rotIdx:0};autoLineup(t);autoRotation(t);fixRotation(t);return t}
+/* 國際賽對手：同一屆同一隊每次碰到都是同一批球員。日本、美國派出最強陣容，底線固定，中華隊越強他們也會跟著派更強的人（但只跟上一部分） */
+const NTB={日本:[84,.9],美國:[83,.9]};
+function ntOpp(c,N){const sd=N.sd=N.sd||1+rint(1e6),R0=Math.random;let z=sd,t;for(const ch of c)z=(z*31+ch.charCodeAt(0))|0;Math.random=()=>{z=(z+0x6D2B79F5)|0;let q=Math.imul(z^z>>>15,1|z);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296};try{t=oppTeam(c,81)}finally{Math.random=R0}
+ const b=NTB[c];if(b&&!F.w){N.oq=N.oq||{};const g=N.oq[c]=N.oq[c]||Math.round(clamp(b[0]+b[1]*Math.max(0,ntLv(ntTW(N))-b[0]),b[0],97));ntUp(t,g);autoLineup(t);autoRotation(t);fixRotation(t)}
+ t.rotIdx=(N.games||[]).filter(x=>x.opp===c).length;return t}
+/* 一隊的實力：先發九人和前 8 位投手的平均 */
+function ntLv(t){const a=t.roster.filter(p=>t.lineup.includes(p.id)).map(ovr),b=t.roster.filter(isP).map(ovr).sort((x,y)=>y-x).slice(0,8),m=L=>L.length?L.reduce((x,y)=>x+y,0)/L.length:80;return(m(a)+m(b))/2}
+function ntUp(t,g){for(let k=0;k<8;k++)for(const P of[false,true]){const L=t.roster.filter(p=>isP(p)===P),d=g-L.reduce((a,p)=>a+ovr(p),0)/L.length;if(d<.5)continue;L.forEach(p=>{const e=clamp(d,1,8);(P?['ctrl','stuff']:['con','pow','eye','def']).forEach(q=>p[q]=clamp(Math.round(p[q]+e),20,99));if(P)p.vel=Math.min(163,Math.max(p.vel,Math.round(p.vel+e*.4)));else p.spd=clamp(Math.round(p.spd+e*.4),20,99)})}}
 /* ===== 國際賽：可以一輪一輪打，也能一次模擬完 ===== */
 function rrRounds(T){const t=T.slice();if(t.length%2)t.push(null);const n=t.length,R=[];for(let r=0;r<n-1;r++){const g=[];for(let i=0;i<n/2;i++){const a=t[i],b=t[n-1-i];if(a&&b)g.push([a,b])}R.push(g);t.splice(1,0,t.pop())}return R}
 const NT_TW='中華隊';
@@ -1770,8 +1778,8 @@ function ntOrder(tw,N){const st=N.st||{},gm=id=>st[id]&&st[id].b&&st[id].b.g||0,
 /* 指定／取消指定先發。排不進去（守位都被指定的人占滿）就不收 */
 function ntStar(id){const N=ntEnsure(),p=ntFind(id);if(!N||N.done||!p||isP(p)||!N.sel.includes(id))return'';N.star=(N.star||[]).filter(x=>N.sel.includes(x));if(N.star.includes(id)){N.star=N.star.filter(x=>x!==id);return''}
  if(N.star.length>=9)return'先發最多指定 9 位';N.star.push(id);const L=ntTW(N).lineup;if(N.star.every(x=>L.includes(x)))return'';N.star=N.star.filter(x=>x!==id);return`${p.name} 能守的位置和指定打擊都被其他指定先發的人占了，要先取消一位`}
-function ntGame(N,a,b,stage){const T=N.t,q=c=>NTQ[c]||.5;let r;
- if(a===NT_TW||b===NT_TW){const c=a===NT_TW?b:a,L0=LIVE&&LIVE.nt&&LIVE.opp===c?LIVE:null,tw=ntTW(N),op=L0?L0.op:oppTeam(c,81),home=L0?L0.home:Math.random()<.5,R=(NTS=1,ntTry(()=>home?simTemp(op,tw):simTemp(tw,op))),k=home?1:0;if(L0)LIVE=null;judge(R);T.rot=(T.rot||0)+1;N.nsp=0;
+function ntGame(N,a,b,stage){const T=N.t,q=c=>(NTQ[c]||.5)+(NTB[c]?.09:0);let r;
+ if(a===NT_TW||b===NT_TW){const c=a===NT_TW?b:a,L0=LIVE&&LIVE.nt&&LIVE.opp===c?LIVE:null,tw=ntTW(N),op=L0?L0.op:ntOpp(c,N),home=L0?L0.home:Math.random()<.5,R=(NTS=1,ntTry(()=>home?simTemp(op,tw):simTemp(tw,op))),k=home?1:0;if(L0)LIVE=null;judge(R);T.rot=(T.rot||0)+1;N.nsp=0;
   R.box[k].forEach(x=>{const o=N.st[x.p.id]=N.st[x.p.id]||{b:{},q:{}};['ab','h','hr','rbi','bb','sb'].forEach(f=>o.b[f]=(o.b[f]||0)+(x[f]||0));o.b.g=(o.b.g||0)+1});
   R.used[k].forEach(u=>{const o=N.st[u.p.id]=N.st[u.p.id]||{b:{},q:{}};['outs','er','k'].forEach(f=>o.q[f]=(o.q[f]||0)+(u[f]||0));o.q.g=(o.q.g||0)+1;o.q.w=(o.q.w||0)+(R.dec&&R.dec[0]===u?1:0)});
   const sc=[R.runs[k],R.runs[1-k]],[wp,lp]=judge(R),TN=home?[{a:c,n:c,c:'#8a8f98'},{a:NT_TW,n:NT_TW,c:'#4d9be6'}]:[{a:NT_TW,n:NT_TW,c:'#4d9be6'},{a:c,n:c,c:'#8a8f98'}];
@@ -5444,7 +5452,7 @@ function liveTemp(tA,tB,user,fr,maxInn){const k=F.teams.length;let ea,eb;F.teams
  hideOv();$('hub').hidden=true;$('gameView').hidden=false;window.scrollTo(0,0);snd('pop');newGame([ea,eb],user,F.diff,9,maxInn,fr)}
 function asgLive(side){const A=F.asg;if(!A||A.res)return;A.g=A.g||[];const T=asgBuild(A,A.g.length);liveTemp(T[0],T[1],side,{kind:'asg'},9)}
 function ntLive(){const N=ntStart();if(!N||N.done||!N.t)return;const m=ntNextTW(N);if(!m){ntStep();showHub();return}
- const tw=ntTW(N),op=oppTeam(m.opp,81);tw.n=wTr(tw.n);const home=Math.random()<.5;LIVE={nt:1,opp:m.opp,op,home};liveTemp(home?op:tw,home?tw:op,home?1:0,{kind:'nt'},15)}
+ const tw=ntTW(N),op=ntOpp(m.opp,N);tw.n=wTr(tw.n);const home=Math.random()<.5;LIVE={nt:1,opp:m.opp,op,home};liveTemp(home?op:tw,home?tw:op,home?1:0,{kind:'nt'},15)}
 
 /* 經營模式畫面 */
 const TABS=[['home','主頁'],['news','新聞'],['roster','陣容'],['stand','戰績'],['stats','數據'],['trade','補強'],['club','球團']];
