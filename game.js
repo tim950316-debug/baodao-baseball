@@ -1,6 +1,6 @@
 {
 /* 畫質：省電流暢（像素比上限 1.5、無陰影）／平衡（2、中等陰影）／高畫質（3、最高陰影）；切換即時生效 */
-const QUAL={i:1,names:['省電流暢','平衡','高畫質'],cap:[1.5,2,3],sh:[0,1024,2048],pool:[3,6,12]};try{const v=localStorage.getItem('bdQ');if(v!==null&&+v>=0&&+v<=2)QUAL.i=+v}catch(e){}
+const QUAL={i:1,names:['省電流暢','平衡','高畫質'],cap:[1.5,2,3],sh:[0,1024,2048],pool:[3,6,12]};QUAL.lk=0;QUAL.lks=['轉播','電影','原色'];try{const l=localStorage.getItem('bdLk');if(l!==null&&+l>=0&&+l<=2)QUAL.lk=+l;const v=localStorage.getItem('bdQ');if(v!==null&&+v>=0&&+v<=2)QUAL.i=+v}catch(e){}
 const FPS={v:60,t:0};
 const OPT={hint:1,rel:1,chant:1};try{OPT.perf=+(localStorage.getItem('bdPerf')||0);OPT.pbp=+(localStorage.getItem('bdPbp')??1);OPT.music=+(localStorage.getItem('bdMusic')??1);OPT.hl=+(localStorage.getItem('bdHl')??1);OPT.rpa=+(localStorage.getItem('bdRpa')||0);OPT.clu=+(localStorage.getItem('bdClu')??1);OPT.stc=+(localStorage.getItem('bdStc')??1);OPT.intro=+(localStorage.getItem('bdIntro')??1);OPT.cut=+(localStorage.getItem('bdCut')??1);OPT.wx=+(localStorage.getItem('bdWx')??1);OPT.f30=+(localStorage.getItem('bdF30')??0);OPT.tmo=+(localStorage.getItem('bdTmo')??0)||0}catch(e){}try{const h=localStorage.getItem('bdHint'),r=localStorage.getItem('bdRel'),c=localStorage.getItem('bdChant');if(h!==null)OPT.hint=+h;if(r!==null)OPT.rel=+r;if(c!==null)OPT.chant=+c}catch(e){}
 //CORE-START
@@ -3968,7 +3968,7 @@ function pauseOpen(){if(!G||G.over)return;G.paused=1;const me=G.teams[G.user],de
  <h3>🔊 聲音</h3>${sndHTML()}<button class="btn" style="width:100%" data-act="sgOpen" data-bk="pause">📣 應援曲和口號</button>${uHTML()}
  <h3>搖桿靈敏度</h3><div class="seg">${['低','中','高','超高'].map((n,i)=>`<button class="${SENS.i===i?'on':''}" data-act="pzSens" data-i="${i}">${n}</button>`).join('')}</div><p class="tip">越高＝手指移一點點，準心就跑比較多；守備員也比較快跑到全速</p><button class="btn" style="width:100%" data-act="feel">📊 手感分析${OPT.tmo?`（時機校正 ${OPT.tmo>0?'+':''}${OPT.tmo}）`:''}</button>
  <h3>全螢幕</h3><button class="pr" data-act="pzFs"><span class="nm"><b>${fsOn()?'目前：全螢幕 → 離開全螢幕':'進入全螢幕'}</b><small>比賽畫面右上角的全螢幕鍵也可以切換</small></span></button>
- <h3>畫質（目前 ${Math.round(FPS.v)} fps）</h3><div class="seg">${QUAL.names.map((n,i)=>`<button class="${QUAL.i===i?'on':''}" data-act="qSet" data-i="${i}" data-back="pause">${n}</button>`).join('')}</div>
+ <h3>畫質（目前 ${Math.round(FPS.v)} fps）</h3><div class="seg">${QUAL.names.map((n,i)=>`<button class="${QUAL.i===i?'on':''}" data-act="qSet" data-i="${i}" data-back="pause">${n}</button>`).join('')}</div>${lkSeg('pause')}
  <div class="seg" style="margin-top:8px"><button class="${OPT.f30?'on':''}" data-act="pzOpt" data-k="f30">限制 30 幀（手機會燙再開）：${OPT.f30?'開':'關'}</button></div><h3>輔助</h3><div class="seg"><button class="${OPT.hint?'on':''}" data-act="pzHint">進壘點提示：${OPT.hint?'開':'關'}</button><button class="${OPT.rel?'on':''}" data-act="pzRel">放開手指揮棒：${OPT.rel?'開':'關'}</button><button class="${OPT.chant?'on':''}" data-act="pzChant">應援字幕：${OPT.chant?'開':'關'}</button><button class="${OPT.perf?'on':''}" data-act="pzPerf">效能資訊：${OPT.perf?'開':'關'}</button></div><h3>轉播</h3><div class="seg"><button class="${OPT.pbp?'on':''}" data-act="pzOpt" data-k="pbp">文字播報：${OPT.pbp?'開':'關'}</button><button class="${OPT.music?'on':''}" data-act="pzOpt" data-k="music">出場曲：${OPT.music?'開':'關'}</button><button class="${OPT.hl?'on':''}" data-act="pzOpt" data-k="hl">精彩重播：${OPT.hl?'開':'關'}</button>${OPT.hl?`<button class="${OPT.rpa?'on':''}" data-act="pzOpt" data-k="rpa">重播數量：${OPT.rpa?'全部安打和三振':'只播關鍵的'}</button>`:''}<button class="${OPT.clu?'on':''}" data-act="pzOpt" data-k="clu">關鍵時刻：${OPT.clu?'開':'關'}</button><button class="${OPT.stc?'on':''}" data-act="pzOpt" data-k="stc">擊球數據：${OPT.stc?'開':'關'}</button><button class="${OPT.wx?'on':''}" data-act="pzOpt" data-k="wx">天氣（下一場）：${OPT.wx?'開':'關'}</button></div><div class="seg" style="margin-top:8px"><button class="${OPT.intro?'on':''}" data-act="pzOpt" data-k="intro">賽前運鏡和先發介紹：${OPT.intro?'開':'關'}</button><button class="${OPT.cut?'on':''}" data-act="pzOpt" data-k="cut">過場動畫（攻守交換、牛棚、換投、賽後）：${OPT.cut?'開':'關'}</button></div>
  <button class="pr" data-act="mdl"><span class="nm"><b>球員 3D 模型</b><small>上傳 .glb / .gltf 替換打者或投手、動畫對應</small></span></button>
  ${GL3.ok?`<h3>畫面</h3><button class="pr" data-act="pz3d"><span class="nm"><b>${GL3.off?'目前：2D（省電）→ 換成 3D':'目前：3D → 換成 2D（省電）'}</b><small>手機跑不順可以切到 2D</small></span></button>`:''}
@@ -4003,6 +4003,9 @@ async function fsToggle(){const d=document,el=d.documentElement;
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
 $('fsT').addEventListener('click',fsToggle);
 function qLabel(){const b=$('qBtn');if(!b)return;const t=`${QUAL.names[QUAL.i]}<small>${Math.round(FPS.v)} fps</small>`;if(b.innerHTML!==t)b.innerHTML=t}
+/* 畫面色調：轉播、電影、原色 */
+function lkSeg(b){return `<h3>畫面色調</h3><div class="seg">${QUAL.lks.map((n,i)=>`<button class="${QUAL.lk===i?'on':''}" data-act="lkSet" data-i="${i}" data-back="${b}">${n}</button>`).join('')}</div><p class="tip">${QUAL.i?['像職棒電視轉播：清楚、對比足、草地深綠','像電影：暗部偏藍、亮部偏暖，四周比較暗','不調色，跟以前一樣'][QUAL.lk]:'省電流暢不調色，切到平衡或高畫質才看得到'}</p>`}
+function lkSet(i){QUAL.lk=i;try{localStorage.setItem('bdLk',String(i))}catch(e){}}
 function qSet(i){QUAL.i=i;try{localStorage.setItem('bdQ',String(i))}catch(e){}if(window.R3&&R3.ok&&R3.quality)R3.quality();qLabel()}
 $('qBtn').addEventListener('click',()=>{qSet((QUAL.i+1)%3);flash(`畫質：${QUAL.names[QUAL.i]}`,['像素比上限 1.5・關閉陰影，最省電','像素比上限 2・中等陰影','像素比上限 3・最高陰影與反光'][QUAL.i],'#fff')});
 $('pauseB').addEventListener('click',()=>{if(!G||G.over||G.view==='field'){flash('打完這球再暫停','','#fff');return}pauseOpen()});
@@ -5315,7 +5318,7 @@ function leaveGame(){if(G&&G.fr&&!G.over){sheet(`<h2>離開這場比賽？</h2><
 function gameMenu(){if(G.view==='field'){flash('打完這球再開選單','','#fff');return}G.paused=1;
  sheet(`<h2>選單</h2><p class="sub">比賽已暫停</p>
  <button class="pr" data-act="mdl"><span class="nm"><b>上傳替換球員模型（.glb / .gltf）</b><small>換打者或投手、選內建的寫實模型、指定動畫</small></span></button>
- <h3>畫質（目前 ${Math.round(FPS.v)} fps）</h3><div class="seg">${QUAL.names.map((n,i)=>`<button class="${QUAL.i===i?'on':''}" data-act="qSet" data-i="${i}" data-back="menu">${n}</button>`).join('')}</div><p class="tip">省電流暢：像素比上限 1.5、關閉陰影｜平衡：上限 2、中等陰影｜高畫質：上限 3、最高陰影與反光</p>
+ <h3>畫質（目前 ${Math.round(FPS.v)} fps）</h3><div class="seg">${QUAL.names.map((n,i)=>`<button class="${QUAL.i===i?'on':''}" data-act="qSet" data-i="${i}" data-back="menu">${n}</button>`).join('')}</div><p class="tip">省電流暢：像素比上限 1.5、關閉陰影｜平衡：上限 2、中等陰影｜高畫質：上限 3、最高陰影與反光</p>${lkSeg('menu')}
  <button class="pr" data-act="mLeave"><span class="nm"><b>離開這場比賽</b></span></button>
  <button class="go" data-act="pzGo">繼續比賽</button>`)}
 $('menu').addEventListener('click',()=>{
@@ -6814,6 +6817,7 @@ function act(a,d){
   case'pzIBB':if(G&&G.phase==='aim'&&!G.mt&&!userBat()){$('sheet').hidden=true;G.paused=0;G.b=3;G.phase='result';apply({e:'B',ibb:1})}return;
   case'pzSens':SENS.i=+d.i;try{localStorage.setItem('bdSens',String(SENS.i))}catch(e){}pauseOpen();return;
   case'pzFs':fsToggle().then(()=>{if(G&&G.paused)pauseOpen()});return;
+  case'lkSet':lkSet(+d.i);if(d.back==='menu')gameMenu();else pauseOpen();return;
   case'qSet':qSet(+d.i);if(d.back==='menu')gameMenu();else pauseOpen();return;
   case'pzHint':OPT.hint=OPT.hint?0:1;try{localStorage.setItem('bdHint',String(OPT.hint))}catch(e){}pauseOpen();return;
   case'pzOpt':{const k=d.k;OPT[k]=OPT[k]?0:1;try{localStorage.setItem('bd'+k[0].toUpperCase()+k.slice(1),String(OPT[k]))}catch(e){}pauseOpen();return}
@@ -7537,15 +7541,34 @@ function blmInit(){const A=THREE.AdditiveBlending;BLM.sc=new THREE.Scene();BLM.c
  BLM.out=blmMat('uniform float k;void main(){vec3 c=texture2D(t,v).rgb*k;c=pow(1.-exp(-c),vec3(.88));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(max(c,0.),1.);}',{k:{value:1}},{transparent:true,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneMinusDstColorFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.ZeroFactor})}
 function blmPass(m,src,w,h,to){BLM.q.material=m;m.uniforms.t.value=src;m.uniforms.px.value.set(1/w,1/h);renderer.setRenderTarget(to);renderer.render(BLM.sc,BLM.cam)}
 function blmFree(){if(!BLM.fb)return;BLM.fb.dispose();BLM.L.forEach(r=>r.dispose());BLM.fb=null;BLM.L=[]}
-function bloom(){const s=renderer.getDrawingBufferSize(new THREE.Vector2()),W=s.x,H=s.y,q=QUAL.i,n=q>1?5:4;if(!BLM.sc)blmInit();
+/* ---------- 轉播調色：最後一道，對比、亮暗部冷暖、草地和膚色、銳利度、暗角。只調球場畫面，按鈕和文字不受影響 ---------- */
+const GRD=[
+ /* 轉播 */{con:.42,sat:1.1,sh:[-.008,.002,.016],hi:[.016,.007,-.009],vig:.15,gr:.012,sp:.34,gn:.55},
+ /* 電影 */{con:.62,sat:.93,sh:[-.016,.007,.03],hi:[.044,.019,-.03],vig:.36,gr:.03,sp:.12,gn:.85}];
+/* 天色不同，調法也不同：白天偏暖、對比輕一點；下雨偏冷、顏色淡一點 */
+function gradeSet(u){const g=GRD[QUAL.lk||0],nt=U.nt.value,wet=U.wet.value,dk=SKS.slice(0,4)==='dusk'?Math.max(0,1-nt):0,S=u.uSh.value,H=u.uHi.value;S.set(...g.sh);H.set(...g.hi);if(wet>.05){S.z+=.008*wet;H.x-=.012*wet;H.z+=.012*wet}else if(nt<.4){H.x+=.006+.012*dk;H.z-=.006+.006*dk;S.z+=.004}
+ u.uA.value.set(g.con*(nt<.4?.72:1),g.sat*(1-.1*wet)*(SKS.slice(0,4)==='dusk'?.9+.1*nt:1),g.vig,g.gr);u.uB.value.set(QUAL.i>1?g.sp:g.sp*.8,g.gn,U.time.value%7,1)}
+function gradeMat(){return blmMat(`uniform sampler2D uF;uniform vec2 pf;uniform float k;uniform vec3 uSh,uHi;uniform vec4 uA,uB;
+void main(){vec3 c=texture2D(uF,v).rgb;
+ /* 銳利：轉播攝影機那種清楚的邊緣 */vec3 a=(texture2D(uF,v+vec2(pf.x,0.)).rgb+texture2D(uF,v-vec2(pf.x,0.)).rgb+texture2D(uF,v+vec2(0.,pf.y)).rgb+texture2D(uF,v-vec2(0.,pf.y)).rgb)*.25;c=clamp(c+clamp((c-a)*uB.x,-.06,.06),0.,1.);
+ if(k>0.){vec3 b=pow(1.-exp(-texture2D(t,v).rgb*k),vec3(.88));c+=b*(1.-c);}
+ float l=dot(c,vec3(.2126,.7152,.0722));
+ /* 草地：螢光綠收一點，變成轉播裡那種深綠 */float m=clamp((c.g-max(c.r,c.b))*3.2,0.,1.)*uB.y;c.r-=m*.012;c.g-=m*.034;c.b+=m*.012;
+ /* 對比：S 曲線，最暗的地方不壓死，深色球衣才看得到皺褶 */vec3 s=c*c*(3.-2.*c);c=mix(c,s,uA.x*smoothstep(.0,.3,l));
+ l=dot(c,vec3(.2126,.7152,.0722));c+=uSh*(1.-l)*(1.-l)*smoothstep(0.,.08,l)+uHi*l*(1.4-l*.6);
+ /* 顏色淡的地方多加一點，已經很豔的少加 */float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));c=mix(vec3(l),c,1.+(uA.y-1.)*(1.4-(mx-mn)));
+ vec2 q=(v-.5)*vec2(1.,.86);c*=1.-uA.z*smoothstep(.12,.62,dot(q,q)*1.7);
+ float n=fract(sin(dot(gl_FragCoord.xy+uB.z*61.,vec2(12.9898,78.233)))*43758.5)-.5;c+=n*(uA.w*(1.-l)+.004);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,{uF:{value:null},pf:{value:new THREE.Vector2()},k:{value:0},uSh:{value:new THREE.Vector3()},uHi:{value:new THREE.Vector3()},uA:{value:new THREE.Vector4()},uB:{value:new THREE.Vector4()}})}
+/* 後製：抓下畫面，做泛光，最後調色一次畫回去 */
+function bloom(bl){const s=renderer.getDrawingBufferSize(new THREE.Vector2()),W=s.x,H=s.y,q=QUAL.i,n=q>1?5:4;if(!BLM.sc)blmInit();
  if(!BLM.fb||BLM.w!==W||BLM.h!==H||BLM.L.length!==n){blmFree();BLM.w=W;BLM.h=H;const f=BLM.fb=new THREE.FramebufferTexture(W,H);f.minFilter=f.magFilter=THREE.LinearFilter;const d=Math.max(4,Math.round(H/(q>1?250:200)));let w=Math.max(8,Math.round(W/d)),h=Math.max(8,Math.round(H/d));for(let i=0;i<n;i++){BLM.L.push(new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}));w=Math.max(4,w>>1);h=Math.max(4,h>>1)}}
- renderer.copyFramebufferToTexture(BLM.o0||(BLM.o0=new THREE.Vector2()),BLM.fb);const L=BLM.L,ac=renderer.autoClear;blmPass(BLM.pre,BLM.fb,L[0].width*4,L[0].height*4,L[0]);for(let i=1;i<n;i++)blmPass(BLM.dn,L[i-1].texture,L[i-1].width,L[i-1].height,L[i]);
- renderer.autoClear=false;for(let i=n-1;i>0;i--){BLM.up.uniforms.k.value=.74;blmPass(BLM.up,L[i].texture,L[i].width,L[i].height,L[i-1])}
- /* 晚上最明顯，白天只剩一點點；下雨時空氣裡的光暈比較大；歡呼時招牌更亮 */const nt=U.nt.value;BLM.out.uniforms.k.value=(.14+.66*nt)*(1+.3*U.wet.value)*(1+.3*Math.min(1,U.cheer.value));blmPass(BLM.out,L[0].texture,L[0].width,L[0].height,null);renderer.autoClear=ac}
+ renderer.copyFramebufferToTexture(BLM.o0||(BLM.o0=new THREE.Vector2()),BLM.fb);const L=BLM.L,ac=renderer.autoClear,gd=(QUAL.lk||0)<2;if(bl){blmPass(BLM.pre,BLM.fb,L[0].width*4,L[0].height*4,L[0]);for(let i=1;i<n;i++)blmPass(BLM.dn,L[i-1].texture,L[i-1].width,L[i-1].height,L[i]);
+ renderer.autoClear=false;for(let i=n-1;i>0;i--){BLM.up.uniforms.k.value=.74;blmPass(BLM.up,L[i].texture,L[i].width,L[i].height,L[i-1])}}
+ renderer.autoClear=false;/* 晚上最明顯，白天只剩一點點；下雨時空氣裡的光暈比較大；歡呼時招牌更亮 */const nt=U.nt.value,K=(.14+.66*nt)*(1+.3*U.wet.value)*(1+.3*Math.min(1,U.cheer.value));if(gd){const m=BLM.gr||(BLM.gr=gradeMat()),u=m.uniforms;gradeSet(u);u.uF.value=BLM.fb;u.pf.value.set(1/W,1/H);u.k.value=bl?K:0;blmPass(m,L[0].texture,L[0].width,L[0].height,null)}else{BLM.out.uniforms.k.value=K;blmPass(BLM.out,L[0].texture,L[0].width,L[0].height,null)}renderer.autoClear=ac}
 /* 每一格：先拍倒影，再畫正式畫面，最後加泛光 */
 function shoot(){const IN=renderer.info;IN.autoReset=false;IN.reset();volUp();try{envGrab();mirUp()}catch(e){if(!MIR.bad){MIR.bad=1;console.warn('反射',e)}U.mirOn.value=0;renderer.setRenderTarget(null)}
- const on=QUAL.i>0&&(R3.ds||1)>.75&&!BLM.bad,sg=R3.signM;U.bl.value=on?1:0;if(sg)sg.blending=on?THREE.CustomBlending:THREE.NormalBlending;if(R3.glowM)R3.glowM.opacity=Math.min(1,LK.dm.gl)*(on?.6:1);
- renderer.render(scene,cam);if(on){try{bloom()}catch(e){BLM.bad=1;console.warn('泛光',e);renderer.setRenderTarget(null);renderer.autoClear=true;U.bl.value=0;renderer.render(scene,cam)}}else blmFree();U.bl.value=0;if(sg)sg.blending=THREE.NormalBlending;IN.autoReset=true}
+ const on=QUAL.i>0&&(R3.ds||1)>.75&&!BLM.bad,pp=on||QUAL.i>0&&(QUAL.lk||0)<2&&!BLM.bad,sg=R3.signM;U.bl.value=on?1:0;if(sg)sg.blending=on?THREE.CustomBlending:THREE.NormalBlending;if(R3.glowM)R3.glowM.opacity=Math.min(1,LK.dm.gl)*(on?.6:1);
+ renderer.render(scene,cam);if(pp){try{bloom(on)}catch(e){BLM.bad=1;console.warn('後製',e);renderer.setRenderTarget(null);renderer.autoClear=true;U.bl.value=0;renderer.render(scene,cam)}}else blmFree();U.bl.value=0;if(sg)sg.blending=THREE.NormalBlending;IN.autoReset=true}
 /* ---------- 立體座椅：同一張椅子複製幾千份，一次畫完。沒人坐的椅墊會收起來 ---------- */
 function seatGeo(){const P=[],N=[],C=[],A=[],q=(a,b,c,d,n,l,k)=>{for(const v of[a,b,c,a,c,d]){P.push(...v);N.push(...n);C.push(l,l,l);A.push(k||0)}};
  /* 椅背：三片微微包覆 */const X=[-.98,-.4,.4,.98],Zb=[.2,0,0,.2],y0=1.05,y1=2.5,r=.22;for(let i=0;i<3;i++){const n=nr3([-(Zb[i+1]-Zb[i]),.12,X[i+1]-X[i]]);q([X[i],y0,Zb[i]+.06],[X[i+1],y0,Zb[i+1]+.06],[X[i+1],y1,Zb[i+1]-r],[X[i],y1,Zb[i]-r],n,i===1?1:.9);q([X[i],y1,Zb[i]-r],[X[i+1],y1,Zb[i+1]-r],[X[i+1],y1-.03,Zb[i+1]-r-.13],[X[i],y1-.03,Zb[i]-r-.13],[0,1,0],1.25)}
