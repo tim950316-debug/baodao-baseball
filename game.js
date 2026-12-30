@@ -7036,7 +7036,7 @@ const MODEL_FILES={tripo:{files:['models/player.glb'],name:'寫實棒球員',tin
 R3.MODEL_FILES=MODEL_FILES;
 
 let renderer,scene,cam,key,fill1,fill2,hemi,cv4;
-const U={time:{value:0},cheer:{value:0},side:{value:0},nt:{value:1},cl:{value:0},wet:{value:0},rim:{value:new THREE.Color(.5,.56,.7)},sunK:{value:0}};
+const U={time:{value:0},cheer:{value:0},side:{value:0},nt:{value:1},cl:{value:0},wet:{value:0},rim:{value:new THREE.Color(.5,.56,.7)},fx:{value:1},sunK:{value:0}};
 /* 每種天氣的光：太陽／主燈方向、顏色、強度，天空光、反光、霧、曝光 */
 const LOOK={night:{dir:[-.34,-.5,.8],key:0xfff3e0,ki:2.35,sky:0x93a9cf,gnd:0x26301c,hi:.42,f1:0xdce8ff,f1i:1.15,f2:0xffe9cc,f2i:.5,env:.75,bg:0x0a1019,fn:380,ff:1700,ex:1.02,rim:[.55,.62,.78]},
  day:{dir:[-.56,-.34,.66],key:0xfff0d2,ki:5,sky:0xa9ccff,gnd:0x5b5a38,hi:.95,f1:0xcfe2ff,f1i:.22,f2:0xffe6c4,f2i:.12,env:.62,bg:0xa9cbe6,fn:560,ff:2700,ex:1.02,rim:[.35,.4,.48]},
@@ -7098,7 +7098,7 @@ function speckle(X,n,cols,r0,r1,clip){X.save();if(clip)clip();for(let i=0;i<n;i+
 function stripes(X,clipFn){X.save();if(clipFn)clipFn();const w=16*FS;
  [[-Math.PI/4,'rgba(255,255,220,.03)'],[Math.PI/4,'rgba(0,0,0,.035)']].forEach(([a,c])=>{X.save();X.translate(fpx(0),fpy(0));X.rotate(a);X.fillStyle=c;for(let k=-80;k<80;k+=2)X.fillRect(k*w,-FN*2,w,FN*4);X.restore()});X.restore()}
 function fieldTex(){const c=cnv(FN,FN),X=c.getContext('2d');X.fillStyle=GRASS;X.fillRect(0,0,FN,FN);stripes(X);
- speckle(X,9000,['#33561f','#587f38','#3c6328'],.6,2.2);
+ speckle(X,9000,['#33561f','#587f38','#3c6328'],.6,2.2);wornTurf(X);
  const P=(pts)=>{X.beginPath();pts.forEach((p,i)=>i?X.lineTo(fpx(p[0]),fpy(p[1])):X.moveTo(fpx(p[0]),fpy(p[1])));X.closePath()};
  /* 警告區（全壘打牆前 13 呎） */
  const arc=[];for(let a=-Math.PI/4-.25;a<=Math.PI/4+.25+1e-6;a+=Math.PI/180){const R=fenceR(Math.max(-Math.PI/4,Math.min(Math.PI/4,a)));arc.push([R*Math.sin(a),R*Math.cos(a)])}
@@ -7107,7 +7107,7 @@ function fieldTex(){const c=cnv(FN,FN),X=c.getContext('2d');X.fillStyle=GRASS;X.
  /* 內野紅土扇形、內野草皮、壘包周圍、本壘圓 */
  X.filter='blur(1.2px)';const s0=-71.8*DEG,dirt=[[0,-10],[-15,-10]];for(let a=s0;a<=-s0+1e-6;a+=Math.PI/90)dirt.push([Math.sin(a)*95,60.5+Math.cos(a)*95]);dirt.push([15,-10]);
  X.fillStyle=DIRT;P(dirt);X.fill();X.filter='none';
- X.save();P([[0,9.5],[54.5,63.6],[0,117.7],[-54.5,63.6]]);X.clip();X.fillStyle=GRASS;X.fillRect(0,0,FN,FN);stripes(X);speckle(X,1500,['#33561f','#587f38'],.6,2);X.restore();
+ X.save();P([[0,9.5],[54.5,63.6],[0,117.7],[-54.5,63.6]]);X.clip();X.fillStyle=GRASS;X.fillRect(0,0,FN,FN);stripes(X);speckle(X,1500,['#33561f','#587f38'],.6,2);wornTurf(X);X.restore();
  X.filter='blur(1px)';X.fillStyle=DIRT;[1,2,3].forEach(k=>{const[bx,by]=BASEP[k];X.beginPath();X.arc(fpx(bx),fpy(by),7*FS,0,Math.PI*2);X.fill()});
  X.beginPath();X.arc(fpx(0),fpy(0),13*FS,0,Math.PI*2);X.fill();X.filter='none';
  /* 紅土顆粒與釘鞋痕 */
@@ -7139,33 +7139,73 @@ function woodTex(){const c=cnv(256,1024),X=c.getContext('2d'),g=X.createLinearGr
  return texOf(c,true)}
 /* 棒球：白色皮革＋紅色縫線（用球面縫線曲線畫在等距圓柱貼圖上） */
 function ballTex(){const W=1024,H=512,c=cnv(W,H),X=c.getContext('2d');X.fillStyle='#f4f1ea';X.fillRect(0,0,W,H);speckle(X,2500,['#d9d4c8','#ffffff'],.5,1.8);
- const k=.2,P=t=>{const x=(1-k)*Math.cos(t)+k*Math.cos(3*t),y=(1-k)*Math.sin(t)-k*Math.sin(3*t),z=2*Math.sqrt(k*(1-k))*Math.sin(2*t),l=Math.hypot(x,y,z);return[x/l,y/l,z/l]};
- const UV=p=>[(Math.atan2(p[1],p[0])/(2*Math.PI)+.5)*W,(.5-Math.asin(p[2])/Math.PI)*H];
- X.strokeStyle='#c4352d';X.lineWidth=2.2;X.lineCap='round';
- for(let i=0;i<220;i++){const t=i/220*Math.PI*2,a=P(t),b=P(t+.012),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=Math.hypot(...n)||1;
-  for(const s of[-1,1]){const q=[a[0]+s*n[0]/l*.055,a[1]+s*n[1]/l*.055,a[2]+s*n[2]/l*.055],u1=UV(a),u2=UV(q);if(Math.abs(u1[0]-u2[0])>W/2)continue;X.beginPath();X.moveTo(u1[0],u1[1]);X.lineTo(u2[0],u2[1]);X.stroke()}}
- return texOf(c,true)}
+ ballSeam(X,W,H,'rgba(120,104,84,.55)',2.4,0);ballSeam(X,W,H,'#b92a24',3,1);return texOf(c,true);}
 /* 雲：可以無縫重複的碎形雜訊 */
 function cloudTex(){const N=256,D=new Float32Array(N*N),R=rng32(77);let amp=1;for(let g=4;g<=64;g*=2){const L=new Float32Array(g*g).map(()=>R()),sm=t=>t*t*(3-2*t);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N*g,v=y/N*g,i=u|0,j=v|0,a=sm(u-i),b=sm(v-j),i1=(i+1)%g,j1=(j+1)%g;D[y*N+x]+=amp*((L[j*g+i]*(1-a)+L[j*g+i1]*a)*(1-b)+(L[j1*g+i]*(1-a)+L[j1*g+i1]*a)*b)}amp*=.52}let lo=1e9,hi=-1e9;for(const v of D){if(v<lo)lo=v;if(v>hi)hi=v}
  const c=cnv(N,N),X=c.getContext('2d'),im=X.createImageData(N,N);for(let i=0;i<N*N;i++){const v=Math.max(0,Math.min(255,(D[i]-lo)/(hi-lo)*255));im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255}X.putImageData(im,0,0);return texOf(c,false,true)}
+/* ---------- 物理材質（PBR）細節貼圖：高低起伏換成斜率存在紅、綠，藍是明暗，透明度是粗糙度或第二種花紋 ---------- */
+function hTex(N,H,B,A,k){const d=new Uint8Array(N*N*4),q=v=>v<0?0:v>255?255:v|0;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,h=H[i];d[i*4]=q(128+(H[y*N+(x+1)%N]-h)*k);d[i*4+1]=q(128+(H[((y+1)%N)*N+x]-h)*k);d[i*4+2]=q(B[i]*255);d[i*4+3]=q(A[i]*255)}
+ const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t}
+/* 可以無縫接起來的雜訊 */
+function vNoise(N,gs,R){const D=new Float32Array(N*N);let amp=1,sum=0;for(const g of gs){const L=new Float32Array(g*g).map(()=>R()),U0=new Int32Array(N),U1=new Int32Array(N),W=new Float32Array(N);for(let x=0;x<N;x++){const u=x/N*g,i=u|0,t=u-i;U0[x]=i;U1[x]=(i+1)%g;W[x]=t*t*(3-2*t)}for(let y=0;y<N;y++){const j=U0[y]*g,j1=U1[y]*g,b=W[y];for(let x=0;x<N;x++){const i=U0[x],k=U1[x],a=W[x],p=L[j+i]*(1-a)+L[j+k]*a,q=L[j1+i]*(1-a)+L[j1+k]*a;D[y*N+x]+=amp*(p+(q-p)*b)}}sum+=amp;amp*=.6}for(let i=0;i<D.length;i++)D[i]/=sum;return D}
+const bump=(H,N,cx,cy,rx,ry,h,f)=>{const r=Math.ceil(Math.max(rx,ry));for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=(x/rx)*(x/rx)+(y/ry)*(y/ry);if(d<1){const i=((cy+y+N)%N|0)*N+((cx+x+N)%N|0);f?f(i,1-d):H[i]+=h*(1-d)}}};
+/* 內野紅土：碎土、小石子、釘鞋踩出來的洞 */
+function clayTex(){const N=512,R=rng32(311),H=vNoise(N,[24,58,120,240],R),B=new Float32Array(N*N),A=new Float32Array(N*N);let m=0;for(const v of H)m+=v;m/=H.length;for(let i=0;i<H.length;i++){B[i]=.5+(H[i]-m)*.85;A[i]=.95;H[i]*=1.2}
+ for(let k=0;k<2600;k++){const r=1+R()*R()*2.6,l=R()<.35?-.16:.17;bump(H,N,R()*N|0,R()*N|0,r,r*(.7+R()*.5),0,(i,d)=>{H[i]+=d*.12*r;B[i]+=l*d;A[i]=.8})}
+ for(let k=0;k<46;k++){const x=R()*N,y=R()*N,a=R()*6.28,c=Math.cos(a),s=Math.sin(a);for(const[u,v]of[[-8,-20],[8,-20],[0,-28],[-6,14],[6,14],[0,22]])bump(H,N,x+u*c-v*s|0,y+u*s+v*c|0,3.4,3.4,0,(i,d)=>{H[i]-=d*.34;B[i]-=d*.24})}
+ return hTex(N,H,B,A,200)}
+/* 草皮：細細的草葉方向，夾著一點枯黃 */
+function turfTex(){const N=256,R=rng32(97),H=new Float32Array(N*N),M=vNoise(N,[5,12,30],R),B=new Float32Array(N*N),A=new Float32Array(N*N);for(let k=0;k<5200;k++){let x=R()*N,y=R()*N,a=R()*6.28,h=.3+R()*.7;const n=5+R()*8;for(let j=0;j<n;j++){const i=((y+N)%N|0)*N+((x+N)%N|0);H[i]=Math.max(H[i],h*(.4+j/n*.6));x+=Math.cos(a);y+=Math.sin(a);a+=(R()-.5)*.35}}
+ let m=0;for(const v of H)m+=v;m/=H.length;for(let i=0;i<H.length;i++){B[i]=.5+(H[i]-m)*.55+(M[i]-.5)*.3;A[i]=M[i]}return hTex(N,H,B,A,70)}
+/* 球衣網眼布（紅綠藍）和褲子的斜紋布（透明度） */
+function knitTex(){const N=256,P=16,H=new Float32Array(N*N),B=new Float32Array(N*N),A=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const r=y/P|0,u=((x+(r&1)*P/2)%P)/P-.5,v=(y%P)/P-.5,d=Math.hypot(u*1.15,v*1.3),h=Math.min(1,Math.max(0,(d-.17)/.16)),i=y*N+x,rib=.5+.5*Math.sin((x+y)/4*Math.PI);H[i]=h*.9+rib*.1;B[i]=.36+h*.6;A[i]=.36+rib*.3+.12*(.5+.5*Math.sin((x-y)/2*Math.PI))}return hTex(N,H,B,A,150)}
+/* 皮革：不規則的小顆粒和皺褶 */
+function leatherTex(){const N=256,R=rng32(53),n=900,px=[],G=16,gr=Array.from({length:G*G},()=>[]);for(let k=0;k<n;k++){const p=[R()*N,R()*N,R()];px.push(p);gr[(p[1]/N*G|0)*G+(p[0]/N*G|0)].push(p)}const H=new Float32Array(N*N),B=new Float32Array(N*N),A=new Float32Array(N*N),W=vNoise(N,[4,9],R);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){let a=1e9,b=1e9;const gx=x/N*G|0,gy=y/N*G|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)for(const p of gr[((gy+j+G)%G)*G+(gx+i+G)%G]){let dx=Math.abs(p[0]-x),dy=Math.abs(p[1]-y);if(dx>N/2)dx=N-dx;if(dy>N/2)dy=N-dy;const d=dx*dx+dy*dy;if(d<a){b=a;a=d}else if(d<b)b=d}const e=Math.min(1,(Math.sqrt(b)-Math.sqrt(a))/3.2),i=y*N+x;H[i]=e;B[i]=.34+e*.2+(W[i]-.5)*.5;A[i]=W[i]}return hTex(N,H,B,A,85)}
+let DT=null;const dtl=()=>DT||(DT={clay:clayTex(),turf:turfTex(),knit:knitTex(),hide:leatherTex()});
+/* 沒有切線也能做起伏：用畫面上的變化量推出貼圖方向 */
+const PBN=`
+vec3 pbN(vec3 n,vec2 s,vec2 dx,vec2 dy){vec3 p0=dFdx(-vViewPosition),p1=dFdy(-vViewPosition),q1=cross(p1,n),q0=cross(n,p0),T=q1*dx.x+q0*dy.x,B=q1*dx.y+q0*dy.y;float m=max(dot(T,T),dot(B,B));return m<=0.?n:normalize(n-(T*s.x+B*s.y)*inversesqrt(m));}
+`;
+/* 手套皮革：顆粒、磨亮的地方、下緣一排縫線 */
+function hideMat(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uHide:{value:dtl().hide},uFx:U.fx});sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vB;uniform sampler2D uHide;uniform float uFx;vec4 gL=vec4(.5);float gSt=0.;'+PBN).replace('#include <color_fragment>',`#include <color_fragment>
+if(uFx>.5){gL=texture2D(uHide,vB.xy*15.);diffuseColor.rgb*=mix(.62,1.38,gL.b);vec2 ax=vec2(.086,.053),q=vB.xy-vec2(-.004,.063),e=q/ax;float r=abs(length(e)-1.)*length(e)/max(length(e/ax),.001),a=atan(e.y,e.x),on=step(q.y,.004)*step(.047,abs(vB.x));gSt=on*(1.-smoothstep(.0007,.0014,r))*smoothstep(-.2,.15,sin(a*62.));diffuseColor.rgb*=1.-.4*on*(1.-smoothstep(.001,.003,r));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.6,.4),gSt);}`)
+ .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(uFx>.5)roughnessFactor=mix(.42,.78,gL.a);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(uFx>.5){vec2 u=vB.xy*15.;normal=pbN(normal,(gL.rg-.5)*1.5,dFdx(u),dFdy(u));}')};m.customProgramCacheKey=()=>'hide1';return m}
+/* 棒球：縫線凸起、線旁邊的凹溝、牛皮的細紋 */
+function ballBump(){const W=1024,H=512,c=cnv(W,H),X=c.getContext('2d');X.fillStyle='#808080';X.fillRect(0,0,W,H);speckle(X,9000,['#6c6c6c','#949494'],.6,1.6);ballSeam(X,W,H,'#505050',3.2,0);ballSeam(X,W,H,'#ffffff',3,1);const d=X.getImageData(0,0,W,H).data,o=X.createImageData(W,H),q=v=>Math.max(0,Math.min(255,v));for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,h=d[i],a=(d[(y*W+(x+1)%W)*4]-h),b=(d[(Math.min(H-1,y+1)*W+x)*4]-h);o.data[i]=q(128-a*.9);o.data[i+1]=q(128+b*.9);o.data[i+2]=220;o.data[i+3]=255}X.putImageData(o,0,0);return texOf(c,false)}
+/* 縫線曲線：m=0 畫中間那條溝，m=1 畫一針一針的 V 字線 */
+function ballSeam(X,W,H,col,lw,m){const k=.2,P=t=>{const x=(1-k)*Math.cos(t)+k*Math.cos(3*t),y=(1-k)*Math.sin(t)-k*Math.sin(3*t),z=2*Math.sqrt(k*(1-k))*Math.sin(2*t),l=Math.hypot(x,y,z);return[x/l,y/l,z/l]},UV=p=>{const l=Math.hypot(...p);return[(Math.atan2(p[1],p[0])/(2*Math.PI)+.5)*W,(.5-Math.asin(p[2]/l)/Math.PI)*H]},ln=(a,b)=>{const u=UV(a),v=UV(b);if(Math.abs(u[0]-v[0])>W/2)return;X.beginPath();X.moveTo(...u);X.lineTo(...v);X.stroke()};
+ X.strokeStyle=col;X.lineWidth=lw;X.lineCap='round';if(!m){for(let i=0;i<500;i++)ln(P(i/500*6.2832),P((i+1)/500*6.2832));return}
+ for(let i=0;i<108;i++){const t=i/108*6.2832,a=P(t),b=P(t+.012),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=Math.hypot(...n)||1,f=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],g=Math.hypot(...f)||1;for(const s of[-1,1]){const at=(o,w)=>[0,1,2].map(j=>a[j]+s*n[j]/l*o+f[j]/g*w);ln(at(.014,-.014),at(.085,.028))}}}
+/* 磨損的草皮：守備員站的位置、投手丘前、教練區旁邊，草比較稀、比較黃 */
+function wornTurf(X){const R=rng32(619),spot=(x,y,rx,ry,k)=>{for(let i=0;i<70;i++){const a=R()*6.283,d=Math.sqrt(R()),px=fpx(x+Math.cos(a)*d*rx),py=fpy(y+Math.sin(a)*d*ry),r=(1+R()*3.2)*(1.15-d*.6)*FS,g=X.createRadialGradient(px,py,0,px,py,r),c=R()<.62?'112,116,58':'128,102,64';g.addColorStop(0,`rgba(${c},${k*(1-d*.55)})`);g.addColorStop(1,`rgba(${c},0)`);X.fillStyle=g;X.fillRect(px-r,py-r,r*2,r*2)}};
+ [[-172,262,8,6,.11],[0,312,8,6,.11],[172,262,8,6,.11],[0,45,5,3,.11],[-11,64,2,4,.07],[11,64,2,4,.07],[-42,62,4,3,.09],[42,62,4,3,.09],[-14,24,3,4,.07],[14,24,3,4,.07],[-46,30,6,3,.07],[46,30,6,3,.07]].forEach(p=>spot(...p));for(let i=0;i<46;i++){const a=(R()-.5)*1.45,r=170+R()*190;spot(Math.sin(a)*r,Math.cos(a)*r,2+R()*7,2+R()*5,.045+R()*.05)}}
 let TX=null;function textures(){if(TX)return TX;TX={cloud:cloudTex(),noise:noiseTex(),field:fieldTex(),plate:plateTex(),wood:woodTex(),ball:ballTex()};return TX}
 
 /* 地面材質：再疊一層細緻雜訊，近看也有顆粒感 */
 /* 地面。省電模式（LQ）少讀幾次貼圖、不做顆粒起伏 */
 const GMAT=new Set();
 function detailMat(map,rough){const m=new THREE.MeshStandardMaterial({map,roughness:rough,metalness:0,envMapIntensity:.3});const T=textures();m.defines=Object.assign(m.defines||{},QUAL.i===0?{LQ:1}:{});GMAT.add(m);m.addEventListener('dispose',()=>GMAT.delete(m));
- m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uDet:{value:T.noise},uCld:{value:T.cloud},uTime:U.time,uNt:U.nt,uCl:U.cl,uWet:U.wet});sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vDW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvDW=(modelMatrix*vec4(transformed,1.)).xz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vDW;uniform sampler2D uDet,uCld;uniform float uTime,uNt,uCl,uWet;float gGr=0.,gN=.5,gPud=0.;vec2 gD=vec2(0.);')
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uDet:{value:T.noise},uClay:{value:dtl().clay},uTurf:{value:dtl().turf},uCld:{value:T.cloud},uTime:U.time,uNt:U.nt,uCl:U.cl,uWet:U.wet});sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vDW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvDW=(modelMatrix*vec4(transformed,1.)).xz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vDW;uniform sampler2D uDet,uCld,uClay,uTurf;uniform float uTime,uNt,uCl,uWet;float gGr=0.,gRo=.93,gN=.5,gPud=0.;vec2 gD=vec2(0.);')
   .replace('#include <map_fragment>',`#include <map_fragment>
 {vec3 na=texture2D(uDet,vDW*.33).rgb;float a=na.r;
 #ifdef LQ
 float b=a,c=.5;
 #else
-float b=texture2D(uDet,vDW*.071).r,c=texture2D(uDet,vDW*.0113+.37).r;gD=(na.gb-.5)*.55;
+float b=texture2D(uDet,vDW*.071).r,c=texture2D(uDet,vDW*.0113+.37).r;
 #endif
  gN=a;
  gGr=smoothstep(.0,.035,diffuseColor.g-diffuseColor.r);
  diffuseColor.rgb*=mix(.7,1.3,a*.55+b*.45)*mix(.86,1.14,c);
+#ifndef LQ
+ {/* 紅土和草皮各有自己的起伏、明暗、粗糙度 */vec4 dt=texture2D(uClay,vDW*.155),d2=texture2D(uClay,vec2(vDW.y,-vDW.x)*.043+.31),tf=texture2D(uTurf,vDW*.42);
+ float gr=1.-gGr,rr=length(vDW-vec2(0.,-60.5)),fr=fwidth(rr),rk=smoothstep(64.,67.,rr)*(1.-smoothstep(.16,.42,fr))*gr,ph=(rr+(c-.5)*2.6)*5.2;
+ gD=mix((dt.rg-.5)*.95+(d2.rg-.5)*.35,(tf.rg-.5)*.6,gGr)+rk*.075*cos(ph)*normalize(vDW-vec2(0.,-60.5)+.001);
+ diffuseColor.rgb*=mix(mix(.6,1.4,dt.b)*mix(.86,1.14,d2.b),mix(.7,1.3,tf.b),gGr)*(1.+rk*.05*sin(ph));
+ /* 灑過水、踩實的地方顏色比較深 */float wt=smoothstep(.4,.62,c)*gr;diffuseColor.rgb*=1.-.07*wt;gRo=mix(mix(dt.a,.82,wt*.6),.9,gGr);}
+#endif
  /* 草皮：割草機來回割，草往不同方向倒，順著看暗、逆著看亮，所以條紋會隨鏡頭改變 */
  vec2 v=cameraPosition.xz-vDW;float vl=length(v);v/=max(vl,.01);float p=(vDW.x+vDW.y)*.7071/17.,q=(vDW.x-vDW.y)*.7071/17.,fw=fwidth(p)*1.5+.02;
  float s1=smoothstep(-fw,fw,sin(p*3.14159))*2.-1.,s2=smoothstep(-fw,fw,sin(q*3.14159))*2.-1.;
@@ -7181,9 +7221,9 @@ float b=texture2D(uDet,vDW*.071).r,c=texture2D(uDet,vDW*.0113+.37).r;gD=(na.gb-.
 #endif
 
  gPud=uWet*smoothstep(.47,.6,c)*(1.-gGr*.75);diffuseColor.rgb*=1.-uWet*.3-gPud*.2;}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.5,uWet);roughnessFactor=mix(roughnessFactor,.12,gPud);')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n#ifndef LQ\nroughnessFactor=gRo;\n#endif\nroughnessFactor=mix(roughnessFactor,.5,uWet);roughnessFactor=mix(roughnessFactor,.12,gPud);')
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifndef LQ\n{vec3 dn=vec3(gD.x,0.,gD.y)*mix(2.6,3.4,gGr)*(1.-gPud);normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz);}\n#endif')};
- m.customProgramCacheKey=()=>'det2';return m}
+ m.customProgramCacheKey=()=>'det3';return m}
 /* 邊緣光：球場四周的燈塔會在人的輪廓上打出一圈亮邊 */
 function rimChunk(sh){sh.uniforms.uRim=U.rim;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRim;').replace('#include <opaque_fragment>',`{vec3 rv=normalize(vViewPosition);float rf=pow(1.-clamp(dot(normal,rv),0.,1.),3.2);float up=clamp((viewMatrix*vec4(0.,1.,0.,0.)).xyz==vec3(0.)?0.:dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),-1.,1.)*.5+.5;outgoingLight*=mix(.72,1.05,up);outgoingLight+=rf*up*uRim*(diffuseColor.rgb*1.1+.05);}
 #include <opaque_fragment>`)}
@@ -7515,7 +7555,7 @@ function stadium(homeC){const aw=G&&G.teams&&G.teams[0]?G.teams[0].c:'#4a5560',t
 /* ---------- 球、拖尾、球棒 ---------- */
 let BALL=null,TRAIL=null,BAT=null;
 function propsInit(){const T=textures();
- BALL=new THREE.Mesh(new THREE.SphereGeometry(.121,28,18),new THREE.MeshStandardMaterial({map:T.ball,roughness:.5,metalness:0}));BALL.castShadow=true;BALL.visible=false;scene.add(BALL);
+ BALL=new THREE.Mesh(new THREE.SphereGeometry(.121,28,18),new THREE.MeshStandardMaterial({map:T.ball,normalMap:ballBump(),normalScale:new THREE.Vector2(.9,.9),roughness:.56,metalness:0}));BALL.castShadow=true;BALL.visible=false;scene.add(BALL);
  const n=28,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*2*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*2*3),3));
  const idx=[];for(let i=0;i<n-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}g.setIndex(idx);
  TRAIL=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,fog:false}));TRAIL.frustumCulled=false;TRAIL.n=n;TRAIL.visible=false;scene.add(TRAIL);
@@ -7583,9 +7623,9 @@ const GLC=['#8a4b22','#5b3015','#b9793a','#23201e','#74301f','#a5622c'];
 function gloveGeo(){if(R3.GG)return R3.GG;const A=meshB(),B=meshB();
  A.sh(1).ell(-.028,.062,-.008,.074,.074,.03).tube([[-.07,.05,-.006],[-.088,.13,-.006],[-.098,.19,.012],[-.1,.232,.045]],[.021,.023,.021,.017],10).tube([[-.036,.06,-.01],[-.05,.145,-.012],[-.055,.215,.008],[-.055,.262,.045]],[.022,.023,.021,.017],10).tube([[-.002,.06,-.01],[-.008,.15,-.013],[-.009,.225,.007],[-.009,.272,.044]],[.022,.023,.021,.017],10).tube([[.03,.06,-.008],[.032,.145,-.011],[.037,.215,.007],[.038,.262,.042]],[.022,.023,.021,.017],10);
  A.sh(.62).ell(-.03,.11,.006,.066,.09,.018);/* 網子 */A.sh(.8);[.15,.178,.206,.234].forEach((y,k)=>A.tube([[.036,y,-.002+k*.009],[.068,y+.004,-.004+k*.009],[.1,y-.012,.004+k*.009]],[.0068,.0068,.0068],6));[.055,.082].forEach(x=>A.tube([[x,.13,-.004],[x,.19,.006],[x,.246,.028]],[.0062,.0062,.0062],6));A.tube([[.036,.25,.032],[.07,.256,.034],[.104,.225,.03]],[.0085,.009,.0085],6);
- B.sh(1).ell(.05,.052,-.002,.05,.06,.03,-.25).tube([[.058,.03,-.004],[.094,.1,-.004],[.112,.165,.012],[.112,.215,.04]],[.026,.028,.024,.018],10);B.sh(.62).ell(.05,.068,.014,.036,.05,.018,-.3);
+ /* 皮繩：指尖和手腕邊緣 */A.sh(1.9);[[-.1,.21,.05,-.058,.24,.05],[-.055,.24,.05,-.01,.25,.049],[-.009,.25,.049,.038,.24,.047]].forEach(p=>A.tube([[p[0],p[1],p[2]-.02],[(p[0]+p[3])/2,(p[1]+p[4])/2+.004,(p[2]+p[5])/2-.012],[p[3],p[4],p[5]-.02]],[.0036,.0036,.0036],6));B.sh(1).ell(.05,.052,-.002,.05,.06,.03,-.25).tube([[.058,.03,-.004],[.094,.1,-.004],[.112,.165,.012],[.112,.215,.04]],[.026,.028,.024,.018],10);B.sh(.62).ell(.05,.068,.014,.036,.05,.018,-.3);
  /* 手腕那一圈 */const W=meshB();W.sh(.8).tube([[0,-.06,0],[0,-.03,0],[0,.0,0],[0,.03,0]],[.037,.038,.041,.046],16).sh(.55).tube([[0,-.066,0],[0,-.055,0],[0,-.044,0]],[.041,.041,.041],16);return R3.GG=[A.geo(),B.geo(),W.geo()]}
-function gloveMake(I,s,hb,sw){const [a,b,w]=gloveGeo(),g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0x8a4b22,roughness:.58,metalness:0,vertexColors:true,side:THREE.DoubleSide}),A=new THREE.Group(),B=new THREE.Group(),mk=(q,p)=>{const x=new THREE.Mesh(q,m);x.castShadow=true;x.position.x=-.02;p.add(x)};mk(a,A);mk(b,B);A.position.x=B.position.x=.02;g.add(A,B);mk(w,g);g.children[2].position.x=0;
+function gloveMake(I,s,hb,sw){const [a,b,w]=gloveGeo(),g=new THREE.Group(),m=hideMat(new THREE.MeshStandardMaterial({color:0x8a4b22,roughness:.58,metalness:0,vertexColors:true,side:THREE.DoubleSide})),A=new THREE.Group(),B=new THREE.Group(),mk=(q,p)=>{const x=new THREE.Mesh(q,m);x.castShadow=true;x.position.x=-.02;p.add(x)};mk(a,A);mk(b,B);A.position.x=B.position.x=.02;g.add(A,B);mk(w,g);g.children[2].position.x=0;
  const H=I.T.H&&I.T.H[s+'Grip'],y=H.aimL.clone().normalize(),z=H.secL.clone();z.sub(y.clone().multiplyScalar(z.dot(y))).normalize();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y,z),y,z));const k=1/(sw||1);g.scale.set(s==='l'?-k:k,k,k);g.position.copy(y).multiplyScalar(.004*k).addScaledVector(z,-.012*k);g.userData={A,B,m,c:.3};hb.add(g);return g}
 function gloveSet(g,o,dt){const u=g.userData;if(!u.A)return;const t=o.gc==null?.38:o.gc;u.c+=(t-u.c)*(t>u.c?Math.min(1,dt*26):Math.min(1,dt*9));u.A.rotation.y=-.1+.86*u.c;u.B.rotation.y=.12-1.02*u.c;const h=o.ap&&o.ap.k||o.name||o.num||'';let q=7;for(const c of String(h))q=(q*31+c.charCodeAt(0))>>>0;u.m.color.copy(col3c(GLC[q%GLC.length]));const S=o.mask?1.14:1,b=u.b||(u.b=[g.scale.x,g.scale.y]);g.scale.set(b[0]*S,b[1]*S,b[1]*S)}
 /* ===== 打擊頭盔：護耳在面對投手的那一側 ===== */
@@ -7684,15 +7724,19 @@ function order(root){const L=[];root.traverse(o=>{if(o.isBone)L.push(o)});return
 
 /* 寫實棒球員上色：深藍的球衣、球帽、袖套換成球隊色，白褲換成主客場褲色，皮膚換成每個球員的膚色 */
 function tintMat(src){const m=src.clone();m.side=THREE.DoubleSide;const u={uJer:{value:new THREE.Color()},uPan:{value:new THREE.Color()},uTeam:{value:new THREE.Color()},uDark:{value:new THREE.Color()},uSkin:{value:new THREE.Color()},uNum:{value:new THREE.Vector4(0,0,0,0)},uAtl:{value:null},uDec:{value:null},uDecOn:{value:0},uKit:{value:0},uHair:{value:new THREE.Color(0x17110d)},uHx:{value:new THREE.Vector2(0,0)},uHd:{value:new THREE.Vector2(0,0)},uHm:{value:0},uSk:{value:0}};m.userData.u=u;
- m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);rimChunk(sh);
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u,{uKn:{value:dtl().knit},uHide:{value:dtl().hide},uFx:U.fx});rimChunk(sh);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aHd;varying float vHd;varying vec3 vB;varying vec3 vBN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;vBN=normal;vHd=aHd;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uJer,uPan,uTeam,uDark,uSkin;uniform vec4 uNum;uniform sampler2D uDec;uniform float uDecOn,uKit;uniform vec3 uHair;uniform vec2 uHx,uHd;uniform float uHm,uSk;varying float vHd;varying vec3 vB;varying vec3 vBN;').replace('#include <color_fragment>',`#include <color_fragment>
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uJer,uPan,uTeam,uDark,uSkin;uniform vec4 uNum;uniform sampler2D uDec;uniform float uDecOn,uKit;uniform vec3 uHair;uniform vec2 uHx,uHd;uniform float uHm,uSk;varying float vHd;varying vec3 vB;varying vec3 vBN;uniform sampler2D uKn,uHide;uniform float uFx;float gFab=0.,gPt=0.,gLe=0.;vec2 gKs=vec2(0.),gKx=vec2(0.),gKy=vec2(0.);'+PBN).replace('#include <color_fragment>',`#include <color_fragment>
 if(vHd>.3&&(vB.x>0.?uHd.x:uHd.y)>.5)discard;if(uHm>.5&&vB.y>1.645&&vB.z>.098+max(0.,1.672-vB.y)*.9-max(0.,abs(vB.x)-.035)*.8)discard;
 {vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.2126,.7152,.0722)),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,.001);
  float navy=clamp((c.b-c.r)*60.,0.,1.)*(1.-smoothstep(.05,.16,l));
  float white=smoothstep(.2,.38,l)*(1.-clamp(sat*3.,0.,1.));
  float skin=smoothstep(.06,.14,c.r-c.b)*smoothstep(.03,.08,c.g-c.b)*step(c.g,c.r)*(1.-smoothstep(.6,.8,l))*smoothstep(.03,.07,l);
  c=mix(c,uPan*min(l/.42,1.15),white);vec3 jc=uTeam;float isJ=step(vB.y,1.47)*step(.8,vB.y)*step(.5,uKit);if(isJ>.5){jc=uJer;if(uKit>.5&&uKit<1.5&&abs(vB.x)<.24){float s=abs(fract(vB.x*26.)-.5);jc=mix(uTeam,uJer,smoothstep(.05,.1,s));}}if(uKit>8.5&&abs(vB.x)>.4&&vB.y>.9){jc=uSkin*1.4;}c=mix(c,jc*(isJ>.5?min(.42+l*7.,1.12):.3+l*9.),navy);c=mix(c,uSkin*(l/.33),skin*.85);
+ /* 布料：上衣是網眼布、褲子是斜紋布、帽子是細斜紋；鞋子是皮革 */
+ if(uFx>.5){float cl=max(white,navy)*(1.-skin);gLe=1.-smoothstep(.085,.12,vB.y);gFab=cl*(1.-gLe);gPt=1.-step(.93,vB.y)+step(1.5,vB.y);vec3 an=abs(vBN);vec3 bx=dFdx(vB),by=dFdy(vB);float sc=gLe>.5?16.:gPt>.5?13.:7.8;vec2 kv=an.y>max(an.x,an.z)?vB.xz:an.x>an.z?vB.zy:vB.xy;gKx=(an.y>max(an.x,an.z)?bx.xz:an.x>an.z?bx.zy:bx.xy)*sc;gKy=(an.y>max(an.x,an.z)?by.xz:an.x>an.z?by.zy:by.xy)*sc;
+  if(gLe>.5){vec4 k=textureGrad(uHide,kv*sc,gKx,gKy);c*=mix(.75,1.25,k.b);gKs=(k.rg-.5)*.7;}
+  else if(gFab>.05){vec4 k=textureGrad(uKn,kv*sc,gKx,gKy);c*=mix(1.,gPt>.5?mix(.72,1.3,k.a):mix(.5,1.2,k.b),gFab);gKs=(k.rg-.5)*gFab*(gPt>.5?.35:1.1);}}
  /* 頭髮、眉毛：換成本人的髮色（老了會變灰白）；鬍子畫在臉的下半部 */
  if(vB.y>1.485&&vB.y<1.7){float ax=abs(vB.x-.004*step(.05,vB.z)),n1=fract(sin(dot(floor(vB*vec3(620.,260.,620.)),vec3(12.9,78.2,37.7)))*43758.5);
   float eye=step(1.612,vB.y)*step(vB.y,1.6445)*step(.045,vB.z)*step(ax,.068),brow=step(1.6445,vB.y)*step(.03,vB.z);
@@ -7705,9 +7749,9 @@ if(vHd>.3&&(vB.x>0.?uHd.x:uHd.y)>.5)discard;if(uHm>.5&&vB.y>1.645&&vB.z>.098+max
    float M=uHx.x<1.5?max(jaw,mus):uHx.x<2.5?mus:uHx.x<3.5?max(max(mus,chin),ring):max(max(jaw,mus),ring);M*=(1.-mth)*(1.-hr);
    float A=uHx.x<1.5?.3+.22*n1:.8+.2*n1;c=mix(c,uHair*(.6+1.1*l+.5*n1),clamp(M*A,0.,1.));}}
  /* 背後的名字和背號：用綁定姿勢的座標投影在背上 */
- if(uDecOn>.5&&vBN.z<-.2&&vB.z<-.02){vec2 t=vec2((.165-vB.x)/.33,(1.405-vB.y)/.31);if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){vec4 d=texture2D(uDec,vec2(t.x*.5,1.-t.y));c=mix(c,d.rgb*(.55+l*2.2),d.a);}}
- if(uDecOn>.5&&vBN.z>.2&&vB.z>.03){vec2 t=vec2((vB.x+.16)/.32,(1.365-vB.y)/.17);if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){vec4 d=texture2D(uDec,vec2(.5+.5*t.x,1.-.5*t.y));c=mix(c,d.rgb*(.55+l*2.2),d.a);}}
- if(uSk>.5&&vHd>.3)c=uSkin*(.86+.5*smoothstep(.02,.5,l));diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'tint9';return m}
+ if(uDecOn>.5&&vBN.z<-.2&&vB.z<-.02){vec2 t=vec2((.165-vB.x)/.33,(1.405-vB.y)/.31);if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){vec4 d=texture2D(uDec,vec2(t.x*.5,1.-t.y));c=mix(c,d.rgb*(.55+l*2.2),d.a);gKs*=1.-d.a*.85;}}
+ if(uDecOn>.5&&vBN.z>.2&&vB.z>.03){vec2 t=vec2((vB.x+.16)/.32,(1.365-vB.y)/.17);if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){vec4 d=texture2D(uDec,vec2(.5+.5*t.x,1.-.5*t.y));c=mix(c,d.rgb*(.55+l*2.2),d.a);gKs*=1.-d.a*.85;}}
+ if(uSk>.5&&vHd>.3)c=uSkin*(.86+.5*smoothstep(.02,.5,l));diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(uFx>.5)roughnessFactor=mix(mix(roughnessFactor,.88,gFab*.85),.46,gLe);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(uFx>.5&&gFab+gLe>.05)normal=pbN(normal,gKs,gKx,gKy);')};m.customProgramCacheKey=()=>'tint10';return m}
 /* 每個球員一張背號貼圖（名字＋號碼），換人時才重畫 */
 const DEC=new Map();
 function decalOf(I,o){const tw=/中華|TAIWAN/i.test(o.abbr||''),key=(o.jname||'')+'|'+(o.num==null?'':o.num)+'|'+(o.acc||'')+'|'+(o.abbr||'')+'|'+(o.kit||0);if(I.decKey===key)return I.decTex;I.decKey=key;
@@ -8070,7 +8114,7 @@ function batPlace(I,o,S){const sLo=o.lh?'r':'l',sHi=o.lh?'l':'r',lo=I.B[sLo+'Han
  I.fh=1;I.wrap.updateMatrixWorld(true)}
 
 /* ---------- 相機 ---------- */
-function setCam(c,near){const{W,H}=geo;cam.fov=2*Math.atan(H/2/c.f)/DEG;cam.aspect=W/Math.max(1,H);cam.near=near||.5;
+function setCam(c,near){U.fx.value=QUAL.i>0?1:0;const{W,H}=geo;cam.fov=2*Math.atan(H/2/c.f)/DEG;cam.aspect=W/Math.max(1,H);cam.near=near||.5;
  const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),sp=Math.sin(c.pitch),cp=Math.cos(c.pitch);cam.position.copy(V(c.px,c.py,c.pz));if(R3.HG)R3.HG.visible=!(c.py<-30&&Math.hypot(c.px,c.py)>66&&c.pz>20);if(R3.jets)R3.jets.visible=U.cheer.value>0&&QUAL.i>0;if(R3.beams){const v=U.nt.value>.35||U.cheer.value>0;R3.beams.forEach((m,i)=>{m.visible=v&&QUAL.i>0;m.material.opacity=(U.cheer.value>0?.5:.26)*(.8+.2*Math.sin(U.time.value*3+i))})}cam.up.copy(V(sy*sp,cy*sp,cp));cam.lookAt(V(c.px+sy*cp,c.py+cy*cp,c.pz-sp));
  if(Math.abs(c.cx-W/2)>.5||Math.abs(c.cy-H/2)>.5)cam.setViewOffset(W,H,W/2-c.cx,H/2-c.cy,W,H);else cam.clearViewOffset();cam.updateProjectionMatrix();grassUp(c)}
 function focus(x,y,S){const D=LK.dir,l=420/Math.hypot(...D);key.target.position.copy(Vt(x,y,0));key.position.copy(Vt(x+D[0]*l,y+D[1]*l,D[2]*l));const set=(L,S,n,f)=>{const sc=L.shadow.camera;if(sc.right!==S||sc.near!==n){sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.near=n;sc.far=f;sc.updateProjectionMatrix()}};set(key,S,120,760);
