@@ -1854,7 +1854,7 @@ function ntNextTW(N){const T=N&&N.t;if(!T||N.done)return null;const has=p=>p&&(p
  else if(T.phase==='super')(T.srR[T.ri]||[]).forEach(p=>{if(has(p))m={opp:p[0]===NT_TW?p[1]:p[0],stage:'超級循環'}});
  else{const L=T.phase==='qf'?T.ko.qf:T.phase==='sf'?T.ko.sf:(T.ko.f||[]).concat(T.ko.b3||[]),st={qf:'八強賽',sf:'四強賽'}[T.phase];(L||[]).forEach((x,i)=>{if(x.a===NT_TW||x.b===NT_TW)m={opp:x.a===NT_TW?x.b:x.a,stage:st||(T.ko.f&&T.ko.f.includes(x)?'冠軍賽':'銅牌戰')}})}
  return m}
-function ntNextLabel(N){const T=N.t;if(!T)return'開打';if(T.phase==='group')return`預賽第 ${T.ri+1} 輪`;if(T.phase==='super')return`超級循環第 ${T.ri+1} 輪`;if(T.phase==='qf')return'八強賽';if(T.phase==='sf')return'四強賽';if(T.phase==='fin')return'冠軍賽';return''}
+function ntNextLabel(N){const T=N.t;if(!T)return'開打';if(T.phase==='group')return`預賽第 ${T.ri+1} 輪`;if(T.phase==='super')return`超級循環第 ${T.ri+1} 輪`;if(T.phase==='qf')return'八強賽';if(T.phase==='sf')return'四強賽';if(T.phase==='fin')return(T.ko.b3||[]).some(x=>x.a===NT_TW||x.b===NT_TW)?'銅牌戰':'冠軍賽';return''}
 function ntStep(){const N=ntStart();if(!N||N.done||!N.t)return;const T=N.t,S=N.spec;
  if(T.phase==='group'){T.rounds.forEach((R,g)=>{(R[T.ri]||[]).forEach(([a,b])=>ntRec(T,'g'+g,a,b,ntGame(N,a,b,`預賽${'ABCD'[g]}組`)))});T.ri++;
   if(T.ri>=T.nR){N.tables=S.groups.map((g,i)=>ntTable(T,'g'+i,g));const top=i=>N.tables[i].slice(0,2).map(x=>x[0]);
