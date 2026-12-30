@@ -1,6 +1,6 @@
 {
 /* 畫質：省電流暢（像素比上限 1.5、無陰影）／平衡（2、中等陰影）／高畫質（3、最高陰影）；切換即時生效 */
-const QUAL={i:1,names:['省電流暢','平衡','高畫質'],cap:[1.5,2,3],sh:[0,1024,2048],pool:[3,6,12]};QUAL.lk=0;QUAL.lks=['轉播','電影','原色'];try{const l=localStorage.getItem('bdLk');if(l!==null&&+l>=0&&+l<=2)QUAL.lk=+l;const v=localStorage.getItem('bdQ');if(v!==null&&+v>=0&&+v<=2)QUAL.i=+v}catch(e){}
+const QUAL={i:1,names:['省電流暢','平衡','高畫質'],cap:[1.5,2,2.5],sh:[0,1024,2048],pool:[3,6,12]};QUAL.lk=0;QUAL.lks=['轉播','電影','原色'];try{const l=localStorage.getItem('bdLk');if(l!==null&&+l>=0&&+l<=2)QUAL.lk=+l;const v=localStorage.getItem('bdQ');if(v!==null&&+v>=0&&+v<=2)QUAL.i=+v}catch(e){}
 const FPS={v:60,t:0};
 const OPT={hint:1,rel:1,chant:1};try{OPT.perf=+(localStorage.getItem('bdPerf')||0);OPT.pbp=+(localStorage.getItem('bdPbp')??1);OPT.music=+(localStorage.getItem('bdMusic')??1);OPT.hl=+(localStorage.getItem('bdHl')??1);OPT.rpa=+(localStorage.getItem('bdRpa')||0);OPT.clu=+(localStorage.getItem('bdClu')??1);OPT.stc=+(localStorage.getItem('bdStc')??1);OPT.intro=+(localStorage.getItem('bdIntro')??1);OPT.cut=+(localStorage.getItem('bdCut')??1);OPT.wx=+(localStorage.getItem('bdWx')??1);OPT.f30=+(localStorage.getItem('bdF30')??0);OPT.tmo=+(localStorage.getItem('bdTmo')??0)||0}catch(e){}try{const h=localStorage.getItem('bdHint'),r=localStorage.getItem('bdRel'),c=localStorage.getItem('bdChant');if(h!==null)OPT.hint=+h;if(r!==null)OPT.rel=+r;if(c!==null)OPT.chant=+c}catch(e){}
 //CORE-START
@@ -3324,7 +3324,7 @@ let CHA=0;function chantTick(now){if(now-CHT<300)return;CHT=now;const el=$('chan
 const PERF={n:0,iv:0,ivMax:0,js:0,jsMax:0,last:0,t0:0};
 function perfTick(now,js){const P=PERF,iv=P.last?now-P.last:0;P.last=now;if(iv>0&&iv<500){P.n++;P.iv+=iv;P.ivMax=Math.max(P.ivMax,iv);P.js+=js;P.jsMax=Math.max(P.jsMax,js)}
  if(now-P.t0<500)return;const el=$('perf');if(!el)return;el.hidden=false;const n=Math.max(1,P.n),R=window.R3&&R3.ok?R3:null,inf=R&&R.renderer?R.renderer.info.render:null,AQ=R&&R.AQ,touch=(typeof joyV!=='undefined')&&(joyV.on||bjoyV.on||fjoyV.on);
- el.textContent=`${Math.round(1000/(P.iv/n||16.7))} fps  幀距 ${(P.iv/n).toFixed(1)}/${P.ivMax.toFixed(0)}ms\n程式 ${(P.js/n).toFixed(1)}/${P.jsMax.toFixed(1)}ms\n${R?`解析度 ${((R.ds||1)*Math.min(devicePixelRatio,QUAL.cap[QUAL.i])).toFixed(2)}x${AQ&&AQ.lock?'(已自動降)':''}  面 ${inf?Math.round(inf.triangles/1000)+'k':'?'}  繪 ${inf?inf.calls:'?'}`:'2D 畫面'}\n${QUAL.names[QUAL.i]} ${touch?'👆觸控中':''} ${G?G.view||'':''}`;
+ el.textContent=`${Math.round(1000/(P.iv/n||16.7))} fps  幀距 ${(P.iv/n).toFixed(1)}/${P.ivMax.toFixed(0)}ms\n程式 ${(P.js/n).toFixed(1)}/${P.jsMax.toFixed(1)}ms\n${R?`解析度 ${((R.ds||1)*Math.min(devicePixelRatio,QUAL.cap[QUAL.i])).toFixed(2)}x${R?` ${R.PLN[R.pl]||''}`:''}  面 ${inf?Math.round(inf.triangles/1000)+'k':'?'}  繪 ${inf?inf.calls:'?'}`:'2D 畫面'}\n${QUAL.names[QUAL.i]} ${touch?'👆觸控中':''} ${G?G.view||'':''}`;
  P.n=0;P.iv=0;P.ivMax=0;P.js=0;P.jsMax=0;P.t0=now}
 /* 暫停、看賽後畫面時背景只要慢慢更新，省電也不會越玩越燙；「限制 30 幀」給容易發燙的手機用 */
 function frame(now){{const gv=$('gameView').hidden,idle=!gv&&!!G&&(!!G.paused||!$('end').hidden),lim=idle?320:OPT.f30&&!gv?31:0;if(lim&&now-(frame.lt||0)<lim){requestAnimationFrame(frame);return}frame.idle=idle;frame.lt=now}
@@ -3961,6 +3961,8 @@ mkJoy($('bjoy'),$('bknob'),bjoyV,(dx,dy)=>{if(!G||G.paused||!userBat()||G.view!=
 mkJoy($('fjoy'),$('fknob'),fjoyV);
 
 /* 暫停：換投手、代打、守備換人 */
+/* 效能測試：實際量這支手機，自動挑最順又最漂亮的設定 */
+async function pfTest(){if(!window.R3||!R3.ok||!QUAL.i){flash('不用測試','省電流暢已經是最省的','#fff');return}const row=o=>`<table style="width:100%;font-size:14px;border-collapse:collapse">${o.map(x=>`<tr><td style="padding:5px 0">${R3.PLN[x[0]]}</td><td style="text-align:right">程式 ${x[1].toFixed(1)}</td><td style="text-align:right">全部 ${x[2].toFixed(1)}</td><td style="text-align:right"><b>約 ${Math.min(60,Math.round(1000/x[3]))} fps</b></td></tr>`).join('')}</table>`,hd='<h2>效能測試</h2>';sheet(hd+'<p class="sub">測試中，先不要碰畫面…</p>');await new Promise(r=>setTimeout(r,400));const r=await R3.tune(15.5,o=>{sheet(hd+'<p class="sub">測試中，先不要碰畫面…</p>'+row(o))});if(!r)return;const c=$('gl')||$('cv4');sheet(`${hd}<p class="sub">${QUAL.names[QUAL.i]}・已選「${R3.PLN[r.pick]}」</p>${row(r.o)}<p class="tip">單位是毫秒，越小越順。畫布 ${$('cv4').width}×${$('cv4').height}。${r.pick===5?'這個畫質對手機太重，建議改成低一級的畫質。':'之後開場會直接用這個設定。'}</p><button class="btn" style="width:100%;margin-top:10px" data-act="pfBack">返回</button>`)}
 function pauseOpen(){if(!G||G.over)return;G.paused=1;const me=G.teams[G.user],def=!userBat();
  const pen=me.pit.map((p,i)=>({p,i})).filter(x=>x.i!==me.pi&&!x.p.pc),en=p=>p.ref?Math.round(enOf(p.ref)):100;
  const bench=(me.bench||[]).filter(b=>!b.used);
@@ -3968,7 +3970,7 @@ function pauseOpen(){if(!G||G.over)return;G.paused=1;const me=G.teams[G.user],de
  <h3>🔊 聲音</h3>${sndHTML()}<button class="btn" style="width:100%" data-act="sgOpen" data-bk="pause">📣 應援曲和口號</button>${uHTML()}
  <h3>搖桿靈敏度</h3><div class="seg">${['低','中','高','超高'].map((n,i)=>`<button class="${SENS.i===i?'on':''}" data-act="pzSens" data-i="${i}">${n}</button>`).join('')}</div><p class="tip">越高＝手指移一點點，準心就跑比較多；守備員也比較快跑到全速</p><button class="btn" style="width:100%" data-act="feel">📊 手感分析${OPT.tmo?`（時機校正 ${OPT.tmo>0?'+':''}${OPT.tmo}）`:''}</button>
  <h3>全螢幕</h3><button class="pr" data-act="pzFs"><span class="nm"><b>${fsOn()?'目前：全螢幕 → 離開全螢幕':'進入全螢幕'}</b><small>比賽畫面右上角的全螢幕鍵也可以切換</small></span></button>
- <h3>畫質（目前 ${Math.round(FPS.v)} fps）</h3><div class="seg">${QUAL.names.map((n,i)=>`<button class="${QUAL.i===i?'on':''}" data-act="qSet" data-i="${i}" data-back="pause">${n}</button>`).join('')}</div>${lkSeg('pause')}
+ <h3>畫質（目前 ${Math.round(FPS.v)} fps）</h3><div class="seg">${QUAL.names.map((n,i)=>`<button class="${QUAL.i===i?'on':''}" data-act="qSet" data-i="${i}" data-back="pause">${n}</button>`).join('')}</div><div class="seg" style="margin-top:8px"><button data-act="pfTest">效能測試（約 5 秒，自動挑最順的設定）</button></div>${lkSeg('pause')}
  <div class="seg" style="margin-top:8px"><button class="${OPT.f30?'on':''}" data-act="pzOpt" data-k="f30">限制 30 幀（手機會燙再開）：${OPT.f30?'開':'關'}</button></div><h3>輔助</h3><div class="seg"><button class="${OPT.hint?'on':''}" data-act="pzHint">進壘點提示：${OPT.hint?'開':'關'}</button><button class="${OPT.rel?'on':''}" data-act="pzRel">放開手指揮棒：${OPT.rel?'開':'關'}</button><button class="${OPT.chant?'on':''}" data-act="pzChant">應援字幕：${OPT.chant?'開':'關'}</button><button class="${OPT.perf?'on':''}" data-act="pzPerf">效能資訊：${OPT.perf?'開':'關'}</button></div><h3>轉播</h3><div class="seg"><button class="${OPT.pbp?'on':''}" data-act="pzOpt" data-k="pbp">文字播報：${OPT.pbp?'開':'關'}</button><button class="${OPT.music?'on':''}" data-act="pzOpt" data-k="music">出場曲：${OPT.music?'開':'關'}</button><button class="${OPT.hl?'on':''}" data-act="pzOpt" data-k="hl">精彩重播：${OPT.hl?'開':'關'}</button>${OPT.hl?`<button class="${OPT.rpa?'on':''}" data-act="pzOpt" data-k="rpa">重播數量：${OPT.rpa?'全部安打和三振':'只播關鍵的'}</button>`:''}<button class="${OPT.clu?'on':''}" data-act="pzOpt" data-k="clu">關鍵時刻：${OPT.clu?'開':'關'}</button><button class="${OPT.stc?'on':''}" data-act="pzOpt" data-k="stc">擊球數據：${OPT.stc?'開':'關'}</button><button class="${OPT.wx?'on':''}" data-act="pzOpt" data-k="wx">天氣（下一場）：${OPT.wx?'開':'關'}</button></div><div class="seg" style="margin-top:8px"><button class="${OPT.intro?'on':''}" data-act="pzOpt" data-k="intro">賽前運鏡和先發介紹：${OPT.intro?'開':'關'}</button><button class="${OPT.cut?'on':''}" data-act="pzOpt" data-k="cut">過場動畫（攻守交換、牛棚、換投、賽後）：${OPT.cut?'開':'關'}</button></div>
  <button class="pr" data-act="mdl"><span class="nm"><b>球員 3D 模型</b><small>上傳 .glb / .gltf 替換打者或投手、動畫對應</small></span></button>
  ${GL3.ok?`<h3>畫面</h3><button class="pr" data-act="pz3d"><span class="nm"><b>${GL3.off?'目前：2D（省電）→ 換成 3D':'目前：3D → 換成 2D（省電）'}</b><small>手機跑不順可以切到 2D</small></span></button>`:''}
@@ -4006,8 +4008,8 @@ function qLabel(){const b=$('qBtn');if(!b)return;const t=`${QUAL.names[QUAL.i]}<
 /* 畫面色調：轉播、電影、原色 */
 function lkSeg(b){return `<h3>畫面色調</h3><div class="seg">${QUAL.lks.map((n,i)=>`<button class="${QUAL.lk===i?'on':''}" data-act="lkSet" data-i="${i}" data-back="${b}">${n}</button>`).join('')}</div><p class="tip">${QUAL.i?['像職棒電視轉播：清楚、對比足、草地深綠','像電影：暗部偏藍、亮部偏暖，四周比較暗','不調色，跟以前一樣'][QUAL.lk]:'省電流暢不調色，切到平衡或高畫質才看得到'}</p>`}
 function lkSet(i){QUAL.lk=i;try{localStorage.setItem('bdLk',String(i))}catch(e){}}
-function qSet(i){QUAL.i=i;try{localStorage.setItem('bdQ',String(i))}catch(e){}if(window.R3&&R3.ok&&R3.quality)R3.quality();qLabel()}
-$('qBtn').addEventListener('click',()=>{qSet((QUAL.i+1)%3);flash(`畫質：${QUAL.names[QUAL.i]}`,['像素比上限 1.5・關閉陰影，最省電','像素比上限 2・中等陰影','像素比上限 3・最高陰影與反光'][QUAL.i],'#fff')});
+function qSet(i){QUAL.i=i;try{localStorage.setItem('bdQ',String(i));localStorage.removeItem('bdPL'+i)}catch(e){}if(window.R3&&R3.ok&&R3.quality){R3.AQ.H=[];R3.AQ.cap=0;R3.AQ.ema=0;R3.plSet(0,1)}qLabel()}
+$('qBtn').addEventListener('click',()=>{qSet((QUAL.i+1)%3);flash(`畫質：${QUAL.names[QUAL.i]}`,['像素比上限 1.5・關閉陰影，最省電','像素比上限 2・中等陰影','像素比上限 2.5・最高陰影與反光'][QUAL.i],'#fff')});
 $('pauseB').addEventListener('click',()=>{if(!G||G.over||G.view==='field'){flash('打完這球再暫停','','#fff');return}pauseOpen()});
 
 /* ===== 球員外觀：依球員編號固定生成（膚色、髮色髮型、鬍子、眼睛、身高、體型），是虛構的臉，不是真人 ===== */
@@ -5318,7 +5320,7 @@ function leaveGame(){if(G&&G.fr&&!G.over){sheet(`<h2>離開這場比賽？</h2><
 function gameMenu(){if(G.view==='field'){flash('打完這球再開選單','','#fff');return}G.paused=1;
  sheet(`<h2>選單</h2><p class="sub">比賽已暫停</p>
  <button class="pr" data-act="mdl"><span class="nm"><b>上傳替換球員模型（.glb / .gltf）</b><small>換打者或投手、選內建的寫實模型、指定動畫</small></span></button>
- <h3>畫質（目前 ${Math.round(FPS.v)} fps）</h3><div class="seg">${QUAL.names.map((n,i)=>`<button class="${QUAL.i===i?'on':''}" data-act="qSet" data-i="${i}" data-back="menu">${n}</button>`).join('')}</div><p class="tip">省電流暢：像素比上限 1.5、關閉陰影｜平衡：上限 2、中等陰影｜高畫質：上限 3、最高陰影與反光</p>${lkSeg('menu')}
+ <h3>畫質（目前 ${Math.round(FPS.v)} fps）</h3><div class="seg">${QUAL.names.map((n,i)=>`<button class="${QUAL.i===i?'on':''}" data-act="qSet" data-i="${i}" data-back="menu">${n}</button>`).join('')}</div><p class="tip">省電流暢：像素比上限 1.5、關閉陰影｜平衡：上限 2、中等陰影｜高畫質：上限 2.5、最高陰影與反光</p>${lkSeg('menu')}
  <button class="pr" data-act="mLeave"><span class="nm"><b>離開這場比賽</b></span></button>
  <button class="go" data-act="pzGo">繼續比賽</button>`)}
 $('menu').addEventListener('click',()=>{
@@ -6817,6 +6819,8 @@ function act(a,d){
   case'pzIBB':if(G&&G.phase==='aim'&&!G.mt&&!userBat()){$('sheet').hidden=true;G.paused=0;G.b=3;G.phase='result';apply({e:'B',ibb:1})}return;
   case'pzSens':SENS.i=+d.i;try{localStorage.setItem('bdSens',String(SENS.i))}catch(e){}pauseOpen();return;
   case'pzFs':fsToggle().then(()=>{if(G&&G.paused)pauseOpen()});return;
+  case'pfTest':pfTest();return;
+  case'pfBack':pauseOpen();return;
   case'lkSet':lkSet(+d.i);if(d.back==='menu')gameMenu();else pauseOpen();return;
   case'qSet':qSet(+d.i);if(d.back==='menu')gameMenu();else pauseOpen();return;
   case'pzHint':OPT.hint=OPT.hint?0:1;try{localStorage.setItem('bdHint',String(OPT.hint))}catch(e){}pauseOpen();return;
@@ -7069,7 +7073,7 @@ function init(){cv4=document.getElementById('cv4');
  key=new THREE.DirectionalLight(0xfff0da,2.7);key.castShadow=true;key.shadow.bias=-.0004;key.shadow.normalBias=.04;scene.add(key,key.target);
  fill1=new THREE.DirectionalLight(0xd6e2ff,.85);fill1.position.copy(V(300,140,240));fill2=new THREE.DirectionalLight(0xffe6c4,.6);fill2.position.copy(V(-240,420,230));scene.add(fill1,fill1.target,fill2);
  scene.environment=nightEnv();
- quality();
+ quality();plLoad();
  R3.scene=scene;R3.renderer=renderer;R3.cam=cam}
 
 /* 夜間球場的環境貼圖：深色天空＋六座燈塔的亮光（頭盔、球棒上會反射出燈光） */
@@ -7191,7 +7195,7 @@ let TX=null;function textures(){if(TX)return TX;TX={cloud:cloudTex(),noise:noise
 /* 地面。省電模式（LQ）少讀幾次貼圖、不做顆粒起伏 */
 const GMAT=new Set();
 function detailMat(map,rough){const m=new THREE.MeshStandardMaterial({map,roughness:rough,metalness:0,envMapIntensity:.3});const T=textures();m.defines=Object.assign(m.defines||{},QUAL.i===0?{LQ:1}:{});GMAT.add(m);m.addEventListener('dispose',()=>GMAT.delete(m));
- m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uDet:{value:T.noise},uClay:{value:dtl().clay},uTurf:{value:dtl().turf},uCld:{value:T.cloud},uTime:U.time,uNt:U.nt,uCl:U.cl,uWet:U.wet,uMir:U.mir,uMirM:U.mirM,uMirOn:U.mirOn});sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vDW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvDW=(modelMatrix*vec4(transformed,1.)).xz;');
+ m.onBeforeCompile=sh=>{flatEnv(sh,1);Object.assign(sh.uniforms,{uDet:{value:T.noise},uClay:{value:dtl().clay},uTurf:{value:dtl().turf},uCld:{value:T.cloud},uTime:U.time,uNt:U.nt,uCl:U.cl,uWet:U.wet,uMir:U.mir,uMirM:U.mirM,uMirOn:U.mirOn});sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vDW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvDW=(modelMatrix*vec4(transformed,1.)).xz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vDW;uniform sampler2D uDet,uCld,uClay,uTurf,uMir;uniform mat4 uMirM;uniform float uMirOn;uniform float uTime,uNt,uCl,uWet;float gGr=0.,gRo=.93,gN=.5,gPud=0.;vec2 gD=vec2(0.);')
   .replace('#include <map_fragment>',`#include <map_fragment>
 {vec3 na=texture2D(uDet,vDW*.33).rgb;float a=na.r;
@@ -7235,15 +7239,17 @@ if(uMirOn>.5&&uWet>.05){vec3 wp=vec3(vDW.x,.0,vDW.y),e=cameraPosition-wp;float k
  /* 投手丘是斜的，不當鏡子；本壘和投手之間壓暗，才看得清楚球 */float ln=smoothstep(9.,11.,length(vDW-vec2(0.,-60.5)));ln*=1.-.95*(1.-smoothstep(9.,16.,abs(vDW.x)))*step(-52.,vDW.y)*step(vDW.y,14.);float kw=uWet*.5*ln;outgoingLight=mix(outgoingLight,bl,F*kw*(1.-gPud));outgoingLight=mix(outgoingLight,sh0,clamp(gPud*(F*.95+.03)*ln,0.,.92));}
 #endif
 #include <opaque_fragment>`)};
- m.customProgramCacheKey=()=>'det4';return m}
+ m.customProgramCacheKey=()=>'det5';return m}
 /* 邊緣光：球場四周的燈塔會在人的輪廓上打出一圈亮邊 */
 function rimChunk(sh){sh.uniforms.uRim=U.rim;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRim;').replace('#include <opaque_fragment>',`{vec3 rv=normalize(vViewPosition);float rf=pow(1.-clamp(dot(normal,rv),0.,1.),3.2);float up=clamp((viewMatrix*vec4(0.,1.,0.,0.)).xyz==vec3(0.)?0.:dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),-1.,1.)*.5+.5;outgoingLight*=mix(.72,1.05,up);outgoingLight+=rf*up*uRim*(diffuseColor.rgb*1.1+.05);}
 #include <opaque_fragment>`)}
-function swayMat(m){m.onBeforeCompile=sh=>{sh.uniforms.uTime=U.time;sh.uniforms.uCheer=U.cheer;sh.uniforms.uNt=U.nt;
+/* 粗糙的表面看不出鏡面倒影：環境反光直接用漫射的結果代替，少讀好幾次貼圖 */
+function flatEnv(sh,wet){sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_maps>',THREE.ShaderChunk.lights_fragment_maps.replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',wet?'if(uWet>.05)radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);else radiance+=iblIrradiance*RECIPROCAL_PI;':'radiance+=iblIrradiance*RECIPROCAL_PI;'))}
+function swayMat(m){m.onBeforeCompile=sh=>{flatEnv(sh);sh.uniforms.uTime=U.time;sh.uniforms.uCheer=U.cheer;sh.uniforms.uNt=U.nt;
  /* 看台：晚上越高、越裡面越暗，牆面下緣也比較暗，球場才會是最亮的地方 */
  sh.vertexShader=sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvSW=(modelMatrix*vec4(transformed,1.)).xyz;').replace('#include <common>','#include <common>\nvarying vec3 vSW;');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSW;uniform float uNt;').replace('#include <color_fragment>','#include <color_fragment>\n{float h=vSW.y;diffuseColor.rgb*=mix(mix(1.,1.4,smoothstep(0.,14.,h)),mix(.62,1.,smoothstep(0.,7.,h))*mix(1.,.62,smoothstep(16.,110.,h)),uNt);}');
- sh.vertexShader='attribute float aW;uniform float uTime,uCheer;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(aW>0.){float ph=aW*6.2831;float up=uCheer*step(.42,fract(aW*7.3));transformed.y+=sin(uTime*2.1+ph)*.05+up*max(0.,sin(uTime*9.+ph))*1.1;}')};m.customProgramCacheKey=()=>'sway';return m}
+ sh.vertexShader='attribute float aW;uniform float uTime,uCheer;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(aW>0.){float ph=aW*6.2831;float up=uCheer*step(.42,fract(aW*7.3));transformed.y+=sin(uTime*2.1+ph)*.05+up*max(0.,sin(uTime*9.+ph))*1.1;}')};m.customProgramCacheKey=()=>'sway2';return m}
 function geoMB(a){const n=a.length/12,P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3),UV=new Float32Array(n*2),Wt=new Float32Array(n);
  for(let i=0;i<n;i++){const o=i*12;P[i*3]=a[o];P[i*3+1]=a[o+2];P[i*3+2]=-a[o+1];N[i*3]=a[o+3];N[i*3+1]=a[o+5];N[i*3+2]=-a[o+4];C[i*3]=lin(a[o+6]);C[i*3+1]=lin(a[o+7]);C[i*3+2]=lin(a[o+8]);UV[i*2]=a[o+9];UV[i*2+1]=a[o+10];Wt[i]=a[o+11]}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('uv',new THREE.BufferAttribute(UV,2));g.setAttribute('aW',new THREE.BufferAttribute(Wt,1));return g}
@@ -7340,7 +7346,7 @@ function fanMat(){const m=new THREE.MeshLambertMaterial({map:FAN.tx,alphaTest:.4
   .replace('#include <begin_vertex>',`#include <begin_vertex>
 {float sd=step(9.5,aF.y),ph=fract(aF.w),go=uCheer*step(abs(sd-uSide),.5)*step(.24,fract(ph*7.31));float s=sin(uTime*(1.1+ph)+ph*40.);transformed.x+=s*.012*position.y;transformed.y+=go*max(0.,sin(uTime*(6.+ph*2.)+ph*40.))*.13;vH=instanceMatrix[3][1];}`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vH;uniform float uNt;').replace('#include <color_fragment>',`{float k=max(0.,min(diffuseColor.r,diffuseColor.b)-diffuseColor.g);float mm=smoothstep(.015,.07,k),kk=max(0.,(diffuseColor.r+diffuseColor.b)*.5-diffuseColor.g);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(diffuseColor.g)+kk*1.35*vColor,mm);diffuseColor.rgb*=mix(1.18,mix(1.,.5,smoothstep(14.,90.,vH)),uNt);}`)};m.customProgramCacheKey=()=>'fan3';return m}
-function fanMesh(L){fanCanvas();const g=new THREE.PlaneGeometry(1,1);g.translate(0,.5,0);const N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,.72,.69);const n=L.length,m=new THREE.InstancedMesh(g,fanMat(),n),A=new Float32Array(n*4),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),C=new THREE.Color();
+function fanMesh(L,mt0){fanCanvas();const g=new THREE.PlaneGeometry(1,1);g.translate(0,.5,0);const N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,.72,.69);const n=L.length,m=new THREE.InstancedMesh(g,mt0||fanMat(),n),A=new Float32Array(n*4),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),C=new THREE.Color();
  L.forEach((f,i)=>{Q.setFromAxisAngle(up,Math.PI-f.yaw);P.set(f.x,f.z,-f.y);S.set(5.5*f.s,5.5*f.s,1);M.compose(P,Q,S);m.setMatrixAt(i,M);m.setColorAt(i,C.copy(f.c));A[i*4]=f.k;A[i*4+1]=f.r+(f.sd?10:0);A[i*4+2]=f.ck;A[i*4+3]=f.ph});
  g.setAttribute('aF',new THREE.InstancedBufferAttribute(A,4));m.frustumCulled=false;m.receiveShadow=false;return m}
 
@@ -7484,10 +7490,10 @@ function mirShot(rt,M,p,n,hide){const v3=()=>new THREE.Vector3(),cp=cam.position
  /* 鏡面後面的東西切掉，不然地底下的休息室會跑進倒影 */const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,p).applyMatrix4(vc.matrixWorldInverse),c=new THREE.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),e=vc.projectionMatrix.elements,q=new THREE.Vector4((Math.sign(c.x)+e[8])/e[0],(Math.sign(c.y)+e[9])/e[5],-1,(1+e[10])/e[14]);c.multiplyScalar(2/c.dot(q));e[2]=c.x;e[6]=c.y;e[10]=c.z+1-.003;e[14]=c.w;vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
  const H=[];hide.forEach(o=>{if(o&&o.visible){o.visible=false;H.push(o)}});const s3=R3.s3||[],vs=s3.map(z=>z.map(m=>m&&m.visible));s3.forEach(z=>{if(z[0])z[0].visible=false;if(z[1])z[1].visible=true});
  const old=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(old);H.forEach(o=>{o.visible=true});s3.forEach((z,i)=>z.forEach((m,j)=>{if(m)m.visible=vs[i][j]}));return true}
-function mirUp(){const q=QUAL.i,ok=q>0&&(R3.ds||1)>.75,f=++MIR.n,asp=cam.aspect||1;let did=0;
- /* 濕掉的地面：高畫質每格都拍，平衡隔一格拍一次 */
+function mirUp(){const q=QUAL.i,ok=q>0&&R3.pl<3,f=++MIR.n,asp=cam.aspect||1;let did=0;
+ /* 濕掉的地面：高畫質每格都拍，平衡或變慢時隔一格拍一次 */
  if(ok&&U.wet.value>.05){const w=q>1?768:448,W=asp>=1?w:Math.round(w*Math.max(.4,asp)),H=asp>=1?Math.round(w/Math.min(2.5,asp)):w;if(!MIR.g||MIR.g.width!==W||MIR.g.height!==H){if(MIR.g)MIR.g.dispose();MIR.g=mirTex(W,H,1);U.mirOn.value=0}
-  if(q>1||f&1||!U.mirOn.value){if(mirShot(MIR.g,U.mirM.value,new THREE.Vector3(0,.01,0),new THREE.Vector3(0,1,0),[...(R3.gnd||[]),GRS.m,R3.vol,...(R3.glass||[]),BLOB])){U.mir.value=MIR.g.texture;U.mirOn.value=1;did=1}}}
+  if(q>1&&R3.pl<1||f&1||!U.mirOn.value){if(mirShot(MIR.g,U.mirM.value,new THREE.Vector3(0,.01,0),new THREE.Vector3(0,1,0),[...(R3.gnd||[]),GRS.m,R3.vol,...(R3.glass||[]),BLOB])){U.mir.value=MIR.g.texture;U.mirOn.value=1;did=1}}}
  else if(MIR.g&&U.mirOn.value){U.mirOn.value=0;U.mir.value=MIR.blk;MIR.g.dispose();MIR.g=null}
  /* 休息室玻璃：只拍鏡頭看得到、離得夠近的那一座 */
  let on=null;if(ok&&!did&&R3.glass&&(f%(q>1?2:5)===0||MIR.gk==null)){let best=1e9;R3.glass.forEach((m,i)=>{const g=m.userData,c=g.c,d=cam.position.distanceTo(c);if(d>best||d>230)return;const s=c.clone().project(cam);if(s.z>1||Math.abs(s.x)>1.5||Math.abs(s.y)>1.5)return;best=d;on=i});
@@ -7527,7 +7533,7 @@ void main(){vec3 e=vP-cameraPosition;float ds=length(e);e/=ds;vec3 a=normalize(v
  vec2 w=vec2(vP.x+vP.z*.6,vP.y*1.3-vP.z*.2)*.0042;float n=texture2D(uCld,w+vec2(uTime*.004,-uTime*.0025)+vT.y*.13).r*.6+texture2D(uCld,w*3.1+vec2(-uTime*.007,uTime*.003)).r*.4;
  float o=uK*d*mix(.65,1.35,smoothstep(.25,.75,n));o=.24*(1.-exp(-o/.24));o+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(uC*max(o,0.),1.);}`}));m.frustumCulled=false;m.renderOrder=6;VOL.n1=X.length;return R3.vol=m}
 /* 晚上才看得到；下雨、陰天水氣多，更明顯；平衡畫質只畫一部分 */
-function volUp(){const m=R3.vol;if(!m)return;const q=QUAL.i,nt=U.nt.value,on=q>0&&nt>.12&&(R3.ds||1)>.75;m.visible=on;if(!on)return;m.geometry.setDrawRange(0,q>1?VOL.n1:VOL.n0+Math.floor((VOL.n1-VOL.n0)/2/120)*120);VOL.u.uK.value=nt*nt*(1+.7*U.wet.value)*(1+.25*Math.min(1,U.cheer.value))}
+function volUp(){const m=R3.vol;if(!m)return;const q=QUAL.i,nt=U.nt.value,on=q>0&&nt>.12&&R3.pl<2;m.visible=on;if(!on)return;m.geometry.setDrawRange(0,q>1?VOL.n1:VOL.n0+Math.floor((VOL.n1-VOL.n0)/2/120)*120);VOL.u.uK.value=nt*nt*(1+.7*U.wet.value)*(1+.25*Math.min(1,U.cheer.value))}
 /* ---------- 泛光：發光的材質把「有多亮」記在畫面的透明度裡，抓出來縮小、糊開，再疊回畫面 ---------- */
 const BLM={fb:null,L:[],w:0,h:0,sig:null};
 /* 標記會發光的材質。k 越大光暈越強；em=1 只算自發光的部分（例如亮著的窗戶） */
@@ -7536,22 +7542,23 @@ function blmMat(fs,u,o){return new THREE.ShaderMaterial(Object.assign({uniforms:
 function blmInit(){const A=THREE.AdditiveBlending;BLM.sc=new THREE.Scene();BLM.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);BLM.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));BLM.q.frustumCulled=false;BLM.sc.add(BLM.q);
  BLM.pre=blmMat('vec3 g(vec2 p){vec4 c=texture2D(t,p);float w=1.-c.a;return pow(c.rgb,vec3(2.2))*w*w*3.2;}void main(){gl_FragColor=vec4((g(v+px)+g(v-px)+g(v+px*vec2(1.,-1.))+g(v+px*vec2(-1.,1.)))*.25,1.);}');
  BLM.dn=blmMat('void main(){vec3 c=texture2D(t,v).rgb*4.+texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+px*vec2(1.,-1.)).rgb+texture2D(t,v+px*vec2(-1.,1.)).rgb;gl_FragColor=vec4(c/8.,1.);}');
- BLM.up=blmMat('uniform float k;void main(){vec2 a=vec2(px.x,0.),b=vec2(0.,px.y);vec3 c=(texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+a-b).rgb+texture2D(t,v-a+b).rgb)*2.+texture2D(t,v+a*2.).rgb+texture2D(t,v-a*2.).rgb+texture2D(t,v+b*2.).rgb+texture2D(t,v-b*2.).rgb;gl_FragColor=vec4(c/12.*k,1.);}',{k:{value:1}},{blending:A,transparent:true});
- /* 疊回畫面：亮的地方不會過曝，順便把畫面的透明度補回 1 */
- BLM.out=blmMat('uniform float k;void main(){vec3 c=texture2D(t,v).rgb*k;c=pow(1.-exp(-c),vec3(.88));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(max(c,0.),1.);}',{k:{value:1}},{transparent:true,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneMinusDstColorFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.ZeroFactor})}
+ BLM.up=blmMat('uniform float k;void main(){vec2 a=vec2(px.x,0.),b=vec2(0.,px.y);vec3 c=(texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+a-b).rgb+texture2D(t,v-a+b).rgb)*2.+texture2D(t,v+a*2.).rgb+texture2D(t,v-a*2.).rgb+texture2D(t,v+b*2.).rgb+texture2D(t,v-b*2.).rgb;gl_FragColor=vec4(c/12.*k,1.);}',{k:{value:1}},{blending:A,transparent:true});}
 function blmPass(m,src,w,h,to){BLM.q.material=m;m.uniforms.t.value=src;m.uniforms.px.value.set(1/w,1/h);renderer.setRenderTarget(to);renderer.render(BLM.sc,BLM.cam)}
+/* 直接畫進一張有反鋸齒的畫布，不用整張複製（手機晶片複製整張很慢） */
+function blmRT(W,H){const r=new THREE.WebGLRenderTarget(W,H,{samples:4,depthBuffer:true,stencilBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});r.texture.internalFormat='RGBA8';r.texture.colorSpace=THREE.SRGBColorSpace;r.isXRRenderTarget=true;renderer.properties.get(r).__ignoreDepthValues=true;return r}
 function blmFree(){if(!BLM.fb)return;BLM.fb.dispose();BLM.L.forEach(r=>r.dispose());BLM.fb=null;BLM.L=[]}
 /* ---------- 轉播調色：最後一道，對比、亮暗部冷暖、草地和膚色、銳利度、暗角。只調球場畫面，按鈕和文字不受影響 ---------- */
 const GRD=[
  /* 轉播 */{con:.42,sat:1.1,sh:[-.008,.002,.016],hi:[.016,.007,-.009],vig:.15,gr:.012,sp:.34,gn:.55},
  /* 電影 */{con:.62,sat:.93,sh:[-.016,.007,.03],hi:[.044,.019,-.03],vig:.36,gr:.03,sp:.12,gn:.85}];
 /* 天色不同，調法也不同：白天偏暖、對比輕一點；下雨偏冷、顏色淡一點 */
-function gradeSet(u){const g=GRD[QUAL.lk||0],nt=U.nt.value,wet=U.wet.value,dk=SKS.slice(0,4)==='dusk'?Math.max(0,1-nt):0,S=u.uSh.value,H=u.uHi.value;S.set(...g.sh);H.set(...g.hi);if(wet>.05){S.z+=.008*wet;H.x-=.012*wet;H.z+=.012*wet}else if(nt<.4){H.x+=.006+.012*dk;H.z-=.006+.006*dk;S.z+=.004}
+function gradeSet(u){const g=GRD[Math.min(1,QUAL.lk||0)],nt=U.nt.value,wet=U.wet.value,dk=SKS.slice(0,4)==='dusk'?Math.max(0,1-nt):0,S=u.uSh.value,H=u.uHi.value;S.set(...g.sh);H.set(...g.hi);if(wet>.05){S.z+=.008*wet;H.x-=.012*wet;H.z+=.012*wet}else if(nt<.4){H.x+=.006+.012*dk;H.z-=.006+.006*dk;S.z+=.004}
  u.uA.value.set(g.con*(nt<.4?.72:1),g.sat*(1-.1*wet)*(SKS.slice(0,4)==='dusk'?.9+.1*nt:1),g.vig,g.gr);u.uB.value.set(QUAL.i>1?g.sp:g.sp*.8,g.gn,U.time.value%7,1)}
 function gradeMat(){return blmMat(`uniform sampler2D uF;uniform vec2 pf;uniform float k;uniform vec3 uSh,uHi;uniform vec4 uA,uB;
 void main(){vec3 c=texture2D(uF,v).rgb;
- /* 銳利：轉播攝影機那種清楚的邊緣 */vec3 a=(texture2D(uF,v+vec2(pf.x,0.)).rgb+texture2D(uF,v-vec2(pf.x,0.)).rgb+texture2D(uF,v+vec2(0.,pf.y)).rgb+texture2D(uF,v-vec2(0.,pf.y)).rgb)*.25;c=clamp(c+clamp((c-a)*uB.x,-.06,.06),0.,1.);
+ /* 銳利：轉播攝影機那種清楚的邊緣 */if(uB.w>.5){vec3 a=(texture2D(uF,v+vec2(pf.x,0.)).rgb+texture2D(uF,v-vec2(pf.x,0.)).rgb+texture2D(uF,v+vec2(0.,pf.y)).rgb+texture2D(uF,v-vec2(0.,pf.y)).rgb)*.25;c=clamp(c+clamp((c-a)*uB.x,-.06,.06),0.,1.);}
  if(k>0.){vec3 b=pow(1.-exp(-texture2D(t,v).rgb*k),vec3(.88));c+=b*(1.-c);}
+ if(uB.w<.5){gl_FragColor=vec4(c,1.);return;}
  float l=dot(c,vec3(.2126,.7152,.0722));
  /* 草地：螢光綠收一點，變成轉播裡那種深綠 */float m=clamp((c.g-max(c.r,c.b))*3.2,0.,1.)*uB.y;c.r-=m*.012;c.g-=m*.034;c.b+=m*.012;
  /* 對比：S 曲線，最暗的地方不壓死，深色球衣才看得到皺褶 */vec3 s=c*c*(3.-2.*c);c=mix(c,s,uA.x*smoothstep(.0,.3,l));
@@ -7560,24 +7567,28 @@ void main(){vec3 c=texture2D(uF,v).rgb;
  vec2 q=(v-.5)*vec2(1.,.86);c*=1.-uA.z*smoothstep(.12,.62,dot(q,q)*1.7);
  float n=fract(sin(dot(gl_FragCoord.xy+uB.z*61.,vec2(12.9898,78.233)))*43758.5)-.5;c+=n*(uA.w*(1.-l)+.004);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,{uF:{value:null},pf:{value:new THREE.Vector2()},k:{value:0},uSh:{value:new THREE.Vector3()},uHi:{value:new THREE.Vector3()},uA:{value:new THREE.Vector4()},uB:{value:new THREE.Vector4()}})}
 /* 後製：抓下畫面，做泛光，最後調色一次畫回去 */
-function bloom(bl){const s=renderer.getDrawingBufferSize(new THREE.Vector2()),W=s.x,H=s.y,q=QUAL.i,n=q>1?5:4;if(!BLM.sc)blmInit();
- if(!BLM.fb||BLM.w!==W||BLM.h!==H||BLM.L.length!==n){blmFree();BLM.w=W;BLM.h=H;const f=BLM.fb=new THREE.FramebufferTexture(W,H);f.minFilter=f.magFilter=THREE.LinearFilter;const d=Math.max(4,Math.round(H/(q>1?250:200)));let w=Math.max(8,Math.round(W/d)),h=Math.max(8,Math.round(H/d));for(let i=0;i<n;i++){BLM.L.push(new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}));w=Math.max(4,w>>1);h=Math.max(4,h>>1)}}
- renderer.copyFramebufferToTexture(BLM.o0||(BLM.o0=new THREE.Vector2()),BLM.fb);const L=BLM.L,ac=renderer.autoClear,gd=(QUAL.lk||0)<2;if(bl){blmPass(BLM.pre,BLM.fb,L[0].width*4,L[0].height*4,L[0]);for(let i=1;i<n;i++)blmPass(BLM.dn,L[i-1].texture,L[i-1].width,L[i-1].height,L[i]);
+function blmSize(){const s=renderer.getDrawingBufferSize(new THREE.Vector2()),W=s.x,H=s.y,q=QUAL.i,n=q>1?5:4;if(!BLM.sc)blmInit();
+ if(!BLM.fb||BLM.w!==W||BLM.h!==H||BLM.L.length!==n){blmFree();BLM.w=W;BLM.h=H;BLM.fb=blmRT(W,H);const d=Math.max(4,Math.round(H/(q>1?250:200)));let w=Math.max(8,Math.round(W/d)),h=Math.max(8,Math.round(H/d));for(let i=0;i<n;i++){BLM.L.push(new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}));w=Math.max(4,w>>1);h=Math.max(4,h>>1)}}
+}
+function bloom(bl){const L=BLM.L,n=L.length,W=BLM.w,H=BLM.h,ac=renderer.autoClear,gd=(QUAL.lk||0)<2;if(bl){blmPass(BLM.pre,BLM.fb.texture,L[0].width*4,L[0].height*4,L[0]);for(let i=1;i<n;i++)blmPass(BLM.dn,L[i-1].texture,L[i-1].width,L[i-1].height,L[i]);
  renderer.autoClear=false;for(let i=n-1;i>0;i--){BLM.up.uniforms.k.value=.74;blmPass(BLM.up,L[i].texture,L[i].width,L[i].height,L[i-1])}}
- renderer.autoClear=false;/* 晚上最明顯，白天只剩一點點；下雨時空氣裡的光暈比較大；歡呼時招牌更亮 */const nt=U.nt.value,K=(.14+.66*nt)*(1+.3*U.wet.value)*(1+.3*Math.min(1,U.cheer.value));if(gd){const m=BLM.gr||(BLM.gr=gradeMat()),u=m.uniforms;gradeSet(u);u.uF.value=BLM.fb;u.pf.value.set(1/W,1/H);u.k.value=bl?K:0;blmPass(m,L[0].texture,L[0].width,L[0].height,null)}else{BLM.out.uniforms.k.value=K;blmPass(BLM.out,L[0].texture,L[0].width,L[0].height,null)}renderer.autoClear=ac}
+ renderer.autoClear=false;/* 晚上最明顯，白天只剩一點點；下雨時空氣裡的光暈比較大；歡呼時招牌更亮 */const nt=U.nt.value,K=(.14+.66*nt)*(1+.3*U.wet.value)*(1+.3*Math.min(1,U.cheer.value));{const m=BLM.gr||(BLM.gr=gradeMat()),u=m.uniforms;gradeSet(u);u.uB.value.w=gd?1:0;u.uF.value=BLM.fb.texture;u.pf.value.set(1/W,1/H);u.k.value=bl?K:0;blmPass(m,L[0].texture,L[0].width,L[0].height,null)}renderer.autoClear=ac}
 /* 每一格：先拍倒影，再畫正式畫面，最後加泛光 */
 function shoot(){const IN=renderer.info;IN.autoReset=false;IN.reset();volUp();try{envGrab();mirUp()}catch(e){if(!MIR.bad){MIR.bad=1;console.warn('反射',e)}U.mirOn.value=0;renderer.setRenderTarget(null)}
- const on=QUAL.i>0&&(R3.ds||1)>.75&&!BLM.bad,pp=on||QUAL.i>0&&(QUAL.lk||0)<2&&!BLM.bad,sg=R3.signM;U.bl.value=on?1:0;if(sg)sg.blending=on?THREE.CustomBlending:THREE.NormalBlending;if(R3.glowM)R3.glowM.opacity=Math.min(1,LK.dm.gl)*(on?.6:1);
- renderer.render(scene,cam);if(pp){try{bloom(on)}catch(e){BLM.bad=1;console.warn('後製',e);renderer.setRenderTarget(null);renderer.autoClear=true;U.bl.value=0;renderer.render(scene,cam)}}else blmFree();U.bl.value=0;if(sg)sg.blending=THREE.NormalBlending;IN.autoReset=true}
+ const on=QUAL.i>0&&R3.pl<3&&!BLM.bad,pp=on||QUAL.i>0&&(QUAL.lk||0)<2&&!BLM.bad,sg=R3.signM;U.bl.value=on?1:0;if(sg)sg.blending=on?THREE.CustomBlending:THREE.NormalBlending;if(R3.glowM)R3.glowM.opacity=Math.min(1,LK.dm.gl)*(on?.6:1);
+ if(pp){blmSize();renderer.setRenderTarget(BLM.fb)}renderer.render(scene,cam);if(pp){try{bloom(on)}catch(e){BLM.bad=1;console.warn('後製',e);renderer.setRenderTarget(null);renderer.autoClear=true;U.bl.value=0;renderer.render(scene,cam)}}else blmFree();U.bl.value=0;if(sg)sg.blending=THREE.NormalBlending;IN.autoReset=true}
 /* ---------- 立體座椅：同一張椅子複製幾千份，一次畫完。沒人坐的椅墊會收起來 ---------- */
 function seatGeo(){const P=[],N=[],C=[],A=[],q=(a,b,c,d,n,l,k)=>{for(const v of[a,b,c,a,c,d]){P.push(...v);N.push(...n);C.push(l,l,l);A.push(k||0)}};
  /* 椅背：三片微微包覆 */const X=[-.98,-.4,.4,.98],Zb=[.2,0,0,.2],y0=1.05,y1=2.5,r=.22;for(let i=0;i<3;i++){const n=nr3([-(Zb[i+1]-Zb[i]),.12,X[i+1]-X[i]]);q([X[i],y0,Zb[i]+.06],[X[i+1],y0,Zb[i+1]+.06],[X[i+1],y1,Zb[i+1]-r],[X[i],y1,Zb[i]-r],n,i===1?1:.9);q([X[i],y1,Zb[i]-r],[X[i+1],y1,Zb[i+1]-r],[X[i+1],y1-.03,Zb[i+1]-r-.13],[X[i],y1-.03,Zb[i]-r-.13],[0,1,0],1.25)}
  /* 椅墊（k=1 的點會繞著椅背下緣收起來） */q([-.86,1.22,.1],[-.8,1.3,1.45],[.8,1.3,1.45],[.86,1.22,.1],[0,1,.08],1.05,1);q([-.8,1.12,1.45],[.8,1.12,1.45],[.8,1.3,1.45],[-.8,1.3,1.45],[0,0,1],.72,1);
  /* 扶手和椅腳 */q([-1.1,1.72,-.1],[-1.1,1.72,1.1],[-.98,1.72,1.1],[-.98,1.72,-.1],[0,1,0],.32);q([-1.1,.0,1.1],[-.98,.0,1.1],[-.98,1.72,1.1],[-1.1,1.72,1.1],[0,0,1],.2);
  const g=new THREE.BufferGeometry(),b=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));b('position',P,3);b('normal',N,3);b('color',C,3);b('aK',A,1);return g}
-function seatMesh(L){const g=seatGeo(),mt=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:0,side:THREE.DoubleSide}),n=L.length,m=new THREE.InstancedMesh(g,mt,n),F=new Float32Array(n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),u=new THREE.Vector3(0,1,0),cc={};
- mt.onBeforeCompile=sh=>{sh.uniforms.uNt=U.nt;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aK,aU;varying float vH;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nif(aK*aU>.5)objectNormal=vec3(0.,-.17,-.98);').replace('#include <begin_vertex>','#include <begin_vertex>\nif(aK*aU>.5)transformed=vec3(position.x,1.2+position.z*.95,.2+(1.3-position.y)*.8-position.z*.06);\nvH=instanceMatrix[3][1]+position.y;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vH;uniform float uNt;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.72*mix(mix(1.,1.4,smoothstep(0.,14.,vH)),mix(.62,1.,smoothstep(0.,7.,vH))*mix(1.,.62,smoothstep(16.,110.,vH)),uNt);')};mt.customProgramCacheKey=()=>'seat3';
+/* 觀眾和座椅照方位切成一塊一塊，鏡頭外的整塊不畫 */
+function sectors(L,fx,fy,n){const o=Array.from({length:n},()=>[]);L.forEach(s=>{o[Math.min(n-1,Math.floor((Math.atan2(fx(s),fy(s)-120)/Math.PI+1)/2*n))].push(s)});return o.filter(a=>a.length)}
+function seatGroup(L){const G=new THREE.Group();let mt=null;sectors(L,s=>s[0],s=>s[1],14).forEach(a=>{const m=seatMesh(a,mt);mt=m.material;m.frustumCulled=true;m.computeBoundingSphere();G.add(m)});return G}
+function seatMesh(L,mt0){const g=seatGeo(),mt=mt0||new THREE.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:0,side:THREE.DoubleSide}),n=L.length,m=new THREE.InstancedMesh(g,mt,n),F=new Float32Array(n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),u=new THREE.Vector3(0,1,0),cc={};
+ if(!mt0)mt.onBeforeCompile=sh=>{flatEnv(sh);sh.uniforms.uNt=U.nt;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aK,aU;varying float vH;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nif(aK*aU>.5)objectNormal=vec3(0.,-.17,-.98);').replace('#include <begin_vertex>','#include <begin_vertex>\nif(aK*aU>.5)transformed=vec3(position.x,1.2+position.z*.95,.2+(1.3-position.y)*.8-position.z*.06);\nvH=instanceMatrix[3][1]+position.y;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vH;uniform float uNt;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.72*mix(mix(1.,1.4,smoothstep(0.,14.,vH)),mix(.62,1.,smoothstep(0.,7.,vH))*mix(1.,.62,smoothstep(16.,110.,vH)),uNt);')};mt.customProgramCacheKey=()=>'seat4';
  L.forEach((s,i)=>{Q.setFromAxisAngle(u,s[3]);P.copy(V(s[0],s[1],s[2]));S.set(s[4],s[5],1);M.compose(P,Q,S);m.setMatrixAt(i,M);m.setColorAt(i,cc[s[6]]=cc[s[6]]||col3(s[6]));F[i]=s[7]});g.setAttribute('aU',new THREE.InstancedBufferAttribute(F,1));m.frustumCulled=false;return m}
 /* ---------- 立體草皮：一叢草複製上萬份，永遠鋪在鏡頭前面那一塊，走到哪鋪到哪 ---------- */
 const GRS={m:null,S:0,N:[0,10000,22000],R:[0,36,46]};
@@ -7585,7 +7596,7 @@ function grassMesh(){if(GRS.m)return GRS.m;const n=GRS.N[2],P=[],N=[],T=[],R=rng
  for(let b=0;b<4;b++){const a=b*1.7+.4,ox=Math.cos(b*2.4)*.13*(b?1:0),oz=Math.sin(b*2.4)*.13*(b?1:0),w=.034,dx=Math.cos(a)*w,dz=Math.sin(a)*w,h=[1,.8,.9,.66][b],lx=Math.cos(a+1.3)*.3,lz=Math.sin(a+1.3)*.3;P.push(ox-dx,0,oz-dz,ox+dx,0,oz+dz,ox+lx*.2,h,oz+lz*.2);for(let k=0;k<3;k++)N.push(0,1,0);T.push(0,0,1)}
  const g=new THREE.InstancedBufferGeometry(),A=new Float32Array(n*4);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(T,1));for(let i=0;i<n*4;i++)A[i]=R();g.setAttribute('aG',new THREE.InstancedBufferAttribute(A,4));
  const u=GRS.u={uFld:{value:null},uC:{value:new THREE.Vector2()},uR:{value:40},uPx:{value:300},uBl:{value:new THREE.Vector3(0,99,0)},uFB:{value:new THREE.Vector4(FX0,FY0,FX1-FX0,FY1-FY0)}},m=new THREE.MeshStandardMaterial({roughness:.93,metalness:0,envMapIntensity:.3,side:THREE.DoubleSide});
- m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u,{uTime:U.time,uNt:U.nt,uWet:U.wet,uMir:U.mir,uMirM:U.mirM,uMirOn:U.mirOn});sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+ m.onBeforeCompile=sh=>{flatEnv(sh);Object.assign(sh.uniforms,u,{uTime:U.time,uNt:U.nt,uWet:U.wet,uMir:U.mir,uMirM:U.mirM,uMirOn:U.mirOn});sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute float aT;attribute vec4 aG;uniform sampler2D uFld;uniform vec2 uC;uniform vec3 uBl;uniform float uR,uPx,uTime,uNt,uWet;uniform vec4 uFB;varying vec3 vGC,vGW;`).replace('#include <begin_vertex>',`
 vec3 transformed=vec3(0.,-5.,0.);vGC=vec3(0.);vGW=vec3(0.);
 {float S=uR*2.;vec2 w=aG.xy*S;w+=S*floor((uC-w)/S+.5);vec2 f=vec2(w.x,-w.y),uvf=(f-uFB.xy)/uFB.zw;
@@ -7598,14 +7609,14 @@ vec3 transformed=vec3(0.,-5.,0.);vGC=vec3(0.);vGW=vec3(0.);
    /* 和地面同一套割草條紋、夜間亮度，草才會和地面融在一起 */
    vec2 v=cameraPosition.xz-w;float vl=max(length(v),.01);v/=vl;float s1=sign(sin((w.x+w.y)*.7071/17.*3.14159)),s2=sign(sin((w.x-w.y)*.7071/17.*3.14159)),mow=s1*dot(v,vec2(.7071,-.7071))+s2*.75*dot(v,vec2(.7071,.7071));c*=1.+mow*.14;
    float gz=1.-clamp(cameraPosition.y/max(vl,1.)*2.2,0.,1.);c=mix(c,c*vec3(1.16,1.06,.86),gz*.7);float nd=length((w-vec2(0.,-110.))*vec2(1.,.82));c*=mix(1.,mix(.5,1.06,smoothstep(330.,60.,nd)),uNt)*(1.-uWet*.3);
-   float kf=smoothstep(1.,.6,dc)*smoothstep(1.,2.4,uPx*.17/d);vGC=c*mix(1.,mix(.62,1.75,aT)*(.8+.4*fract(aG.w*7.3)),kf);}}}`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGC,vGW;uniform sampler2D uMir;uniform mat4 uMirM;uniform float uMirOn,uWet;').replace('#include <opaque_fragment>','if(uMirOn>.5&&uWet>.05){vec3 wp=vec3(vGW.x,0.,vGW.z),e=cameraPosition-wp;float F=.03+.97*pow(1.-clamp(e.y/max(length(e),.01),0.,1.),4.5);vec4 t=uMirM*vec4(wp,1.);outgoingLight=mix(outgoingLight,textureLod(uMir,t.xy/t.w,4.8).rgb,F*uWet*.42*(.35+.65*vGW.y)*(1.-.95*(1.-smoothstep(9.,16.,abs(wp.x)))*step(-52.,wp.z)*step(wp.z,14.)));}\n#include <opaque_fragment>').replace('#include <color_fragment>','diffuseColor.rgb=vGC;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);')};m.customProgramCacheKey=()=>'grs2';
+   float kf=smoothstep(1.,.6,dc)*smoothstep(1.,2.4,uPx*.17/d)*(1.-.45*uWet);vGC=c*mix(1.,mix(.62,1.75,aT)*(.8+.4*fract(aG.w*7.3)),kf);}}}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGC,vGW;uniform sampler2D uMir;uniform mat4 uMirM;uniform float uMirOn,uWet;').replace('#include <opaque_fragment>','if(uMirOn>.5&&uWet>.05){vec3 wp=vec3(vGW.x,0.,vGW.z),e=cameraPosition-wp;float F=.03+.97*pow(1.-clamp(e.y/max(length(e),.01),0.,1.),4.5);vec4 t=uMirM*vec4(wp,1.);outgoingLight=mix(outgoingLight,textureLod(uMir,t.xy/t.w,4.8).rgb,F*uWet*.42*(.35+.65*vGW.y)*(1.-.95*(1.-smoothstep(9.,16.,abs(wp.x)))*step(-52.,wp.z)*step(wp.z,14.)));}\n#include <opaque_fragment>').replace('#include <color_fragment>','diffuseColor.rgb=vGC;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.5,uWet);').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);')};m.customProgramCacheKey=()=>'grs4';
  const M=GRS.m=new THREE.Mesh(g,m);M.frustumCulled=false;M.receiveShadow=true;M.visible=false;scene.add(M);return M}
 /* 每一格：鏡頭低、離草夠近才鋪；太遠看不出草葉就整片不畫 */
-function grassUp(c){const q=QUAL.i,on=q>0&&(R3.ds||1)>.75&&c.f>0&&!(G&&G.scene);if(!on){if(GRS.m)GRS.m.visible=false;return}const vf=Math.atan((geo.H-c.cy)/c.f),dn=c.pitch+vf,z=Math.max(.5,c.pz),d1=dn>.02?Math.min(400,z/Math.tan(Math.min(1.5,dn))):400,/* 本壘後方的鏡頭：前面是紅土，從草開始的地方鋪 */d0=c.py<10&&Math.abs(c.yaw)<.5?Math.max(d1,16-c.py):d1,px=c.f*.17/Math.hypot(z,d0);if(px<1){if(GRS.m)GRS.m.visible=false;return}
+function grassUp(c){const q=QUAL.i,on=q>0&&R3.pl<2&&c.f>0&&!(G&&G.scene);if(!on){if(GRS.m)GRS.m.visible=false;return}const vf=Math.atan((geo.H-c.cy)/c.f),dn=c.pitch+vf,z=Math.max(.5,c.pz),d1=dn>.02?Math.min(400,z/Math.tan(Math.min(1.5,dn))):400,/* 本壘後方的鏡頭：前面是紅土，從草開始的地方鋪 */d0=c.py<10&&Math.abs(c.yaw)<.5?Math.max(d1,16-c.py):d1,px=c.f*.17/Math.hypot(z,d0);if(px<1){if(GRS.m)GRS.m.visible=false;return}
  const m=grassMesh(),u=GRS.u,R=Math.max(18,Math.min(GRS.R[q],(c.f*.13-d0)/1.5)),k=Math.max(0,d0)+R*.55,p=V(c.px+Math.sin(c.yaw)*k,c.py+Math.cos(c.yaw)*k,0);u.uC.value.set(p.x,p.z);u.uR.value=R;u.uPx.value=c.f;u.uFld.value=textures().field;if(BALL.visible)u.uBl.value.copy(BALL.position);else u.uBl.value.y=99;m.geometry.instanceCount=GRS.N[q];m.visible=true}
 /* 省電 55%、平衡 85% 的觀眾 */
-function seatVis(){const q=QUAL.i;(R3.s3||[]).forEach(([a,b],k)=>{const on=k?q>1:q>0;if(a)a.visible=on;if(b)b.visible=!on})}
+function seatVis(){const q=QUAL.i;(R3.s3||[]).forEach(([a,b],k)=>{const on=k?q>1&&R3.pl<2:q>0&&R3.pl<4;if(a)a.visible=on;if(b)b.visible=!on})}
 function fanCount(){seatVis();const k=[.5,.85,1][QUAL.i];(R3.fans||[]).forEach(m=>{m.count=Math.max(1,Math.round(m.n0*k))})}
 let ST=null,SKYL=null;const WT={};
 function stadium(homeC){if(!MIR.blk){MIR.blk=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);MIR.blk.needsUpdate=true;U.mir.value=MIR.blk}const aw=G&&G.teams&&G.teams[0]?G.teams[0].c:'#4a5560',tn=G&&G.teams&&G.teams[1]?G.teams[1].a:'寶島',ap=G&&typeof awayHot==='function'?awayHot():.4,DM=!!(G&&G.dome),SK=[homeC,aw,tn,PKI,POB,ap,bigCrowd(),DM].join('|');if(ST&&ST.c===SK){sky();return}
@@ -7624,8 +7635,8 @@ function stadium(homeC){if(!MIR.blk){MIR.blk=new THREE.DataTexture(new Uint8Arra
  const wt=wallTex(PKI),bt=bsTex(PKI),lt=ledTex(tn,homeC),sgt=signTex(tn,PARKS[PKI].n,homeC);own.push(wt,bt,lt,sgt);
  const gm0=swayMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:.04,side:D})),sm0=swayMat(new THREE.MeshStandardMaterial({map:WT.seat,vertexColors:true,roughness:.48,metalness:0,alphaTest:.5,side:D}));
  R3.facM=glowMat(swayMat(new THREE.MeshStandardMaterial({map:WT.fac,emissiveMap:WT.lit,emissive:new THREE.Color(1,1,1),emissiveIntensity:.9,vertexColors:true,roughness:.7,side:D})),.4,1);R3.ledM=glowMat(new THREE.MeshBasicMaterial({map:lt,side:D}),.72);R3.emM=glowMat(new THREE.MeshBasicMaterial({map:WT.lamp,toneMapped:false,fog:false,side:D}),1);R3.unM=glowMat(new THREE.MeshBasicMaterial({vertexColors:true,side:D}),.3);
- const HG=R3.HG=new THREE.Group();grp.add(HG);R3.fans=[];[[S.A,grp],[S.HU,HG]].forEach(([k,to])=>{add(k.g,gm0,to===grp,to);add(k.st,sm0,0,to);if(k.s3)R3.s3=k.s3.map(z=>{const m=z.L.length?seatMesh(z.L):null;if(m)to.add(m);return[m,add(z.q,sm0,0,to)]});add(k.fc,R3.facM,0,to);add(k.ld,R3.ledM,0,to);add(k.lp,R3.emM,0,to);add(k.un,R3.unM,0,to);
-  /* 洗牌：省電模式只畫前面一部分的觀眾，看起來才會平均 */const F=k.fans.filter(f=>f.b).concat(k.fans.filter(f=>!f.b).sort(()=>Math.random()-.5));if(F.length){const m=fanMesh(F);m.n0=F.length;R3.fans.push(m);to.add(m)}});FAN.mesh=R3.fans[0];fanCount();
+ const HG=R3.HG=new THREE.Group();grp.add(HG);R3.fans=[];[[S.A,grp],[S.HU,HG]].forEach(([k,to])=>{add(k.g,gm0,to===grp,to);add(k.st,sm0,0,to);if(k.s3)R3.s3=k.s3.map(z=>{const m=z.L.length?seatGroup(z.L):null;if(m)to.add(m);return[m,add(z.q,sm0,0,to)]});add(k.fc,R3.facM,0,to);add(k.ld,R3.ledM,0,to);add(k.lp,R3.emM,0,to);add(k.un,R3.unM,0,to);
+  /* 洗牌：省電模式只畫前面一部分的觀眾，看起來才會平均 */const F=k.fans.filter(f=>f.b).concat(k.fans.filter(f=>!f.b).sort(()=>Math.random()-.5));if(F.length){let mt=null;sectors(F,f=>f.x,f=>f.y,14).forEach(a=>{const m=fanMesh(a,mt);mt=m.material;m.n0=a.length;m.computeBoundingSphere();m.boundingSphere.radius+=3;m.frustumCulled=true;R3.fans.push(m);to.add(m)})}});FAN.mesh=R3.fans[0];fanCount();
  add(S.wl,swayMat(new THREE.MeshStandardMaterial({map:wt,roughness:.6,side:D})),1);/* 本壘後方和內野的廣告：LED 看板，晚上自己會亮 */R3.bwM=glowMat(swayMat(new THREE.MeshStandardMaterial({map:bt,emissiveMap:bt,emissive:new THREE.Color(1,1,1),emissiveIntensity:.5,roughness:.55,side:D})),.6,1);add(S.bw,R3.bwM,1);
  if(!R3.atl&&GL3.atlC){R3.atl=texOf(GL3.atlC,true);R3.atl.flipY=false}
  add(S.tx,swayMat(new THREE.MeshStandardMaterial({map:R3.atl||null,vertexColors:true,alphaTest:.35,roughness:.8,side:D})));
@@ -8239,17 +8250,28 @@ function show(){if(cv4.style.visibility!=='visible'){cv4.style.visibility='visib
 R3.hide=()=>{if(cv4)cv4.style.visibility='hidden'};
 let lastT=0;
 const AQ={ema:0,slow:0,fast:0,n:0};R3.AQ=AQ;
+/* 流暢等級 R3.pl：0 全開 → 1 第二個影子停用、影子隔格算 → 2 立體草和光束關、遠處座椅改平面 → 3 泛光和倒影關、解析度 85% → 4 解析度 70% → 5 60%。
+   先關最貴的效果，最後才降解析度。記在手機裡，下次開場就直接用順的設定 */
+const PLN=['全開','影子簡化','關立體草、光束','關泛光、倒影','解析度 70%','解析度 60%'];R3.PLN=PLN;R3.pl=0;
+function plLoad(){let v=0;try{v=+localStorage.getItem('bdPL'+QUAL.i)||0}catch(e){}plSet(Math.max(0,Math.min(5,v|0)),1)}
+function plSet(n,quiet){R3.pl=n;R3.ds=n<3?1:n===3?.85:n===4?.7:.6;AQ.bad=0;AQ.hold=performance.now()+1600;if(!quiet)try{localStorage.setItem('bdPL'+QUAL.i,String(n))}catch(e){}if(renderer){quality();shLite(n>0)}}
+/* 第二盞燈的影子：停用時把影子貼圖清成空白、不再更新（不用重新編譯，不會頓一下） */
+function shLite(on){const s=fill1&&fill1.shadow;if(!s)return;s.autoUpdate=!on;if(on&&!s.map){s.needsUpdate=true;AQ.shc=1}if(on&&s.map){AQ.shc=0;const o=renderer.getRenderTarget(),c=new THREE.Color(),a=renderer.getClearAlpha();renderer.getClearColor(c);renderer.setClearColor(0xffffff,1);renderer.setRenderTarget(s.map);renderer.clear();renderer.setRenderTarget(o);renderer.setClearColor(c,a)}}
+R3.plSet=plSet;R3.plLoad=plLoad;
+/* 量一格真正要花多久：畫完後讀一個像素，逼顯示晶片做完才計時。回傳 [程式毫秒, 全部毫秒] */
+function gpuMs(n){const gl=renderer.getContext(),b=new Uint8Array(4),A=[],J=[];for(let i=0;i<n+2;i++){const t=performance.now();(G.view==='field'&&G.fp?R3.field:R3.plate)(t);const j=performance.now()-t;gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);if(i>1){A.push(performance.now()-t);J.push(j)}}const md=a=>a.sort((x,y)=>x-y)[a.length>>1];return[md(J),md(A)]}
+const frEst=m=>Math.max(m[0],m[1]-m[0]*.6);
+/* 從全開開始一級一級試，挑第一個夠快的 */
+async function tune(goal,cb){if(R3.testing||!G||!R3.ok)return null;R3.testing=1;const o=[];let pick=5;try{for(let l=0;l<6;l++){plSet(l,1);await new Promise(r=>setTimeout(r,60));if(!G)break;const m=gpuMs(6);o.push([l,m[0],m[1],frEst(m)]);cb&&cb(o);if(frEst(m)<goal){pick=l;break}}}finally{plSet(pick);R3.testing=0;AQ.ema=0;AQ.hold=performance.now()+3000}return{o,pick}}
+R3.tune=tune;
 function tick(now){vpi=0;qpi=0;const fd=lastT?(now-lastT)/1000:0,dt=lastT?Math.min(.1,fd):.016;lastT=now;
- /* 自動畫質：持續低於約 26 fps 才把解析度降一級（最低 6 成）。降過一次就固定，不再自動調回去——
-    以前順了 10 秒就調回高解析度，一用搖桿又變卡、再降，來回切換造成 10 多秒後開始卡（使用者回報） */
- if(fd>0&&fd<.3){const touch=typeof joyV!=='undefined'&&(joyV.on||bjoyV.on||fjoyV.on);
-  /* 用搖桿時才掉幀（沒碰時 55 幀以上、碰了掉到 40 幀以下）：iPhone 手指在螢幕上會多吃一點效能，剛好超過一幀的時間就掉成 30 幀。
-     這種情況降一級解析度、之後固定；省電模式全程都是 30 幀，不會被誤判 */
-  if(touch){AQ.tema=AQ.tema?AQ.tema*.9+fd*.1:fd;if(AQ.tema>.024&&AQ.ema&&AQ.ema<.0185){if(++AQ.tslow>45&&(R3.ds||1)>.6){R3.ds=Math.max(.6,(R3.ds||1)-.15);AQ.tslow=0;AQ.tema=0;AQ.lock=1;quality()}}else AQ.tslow=Math.max(0,(AQ.tslow||0)-1)}
-  else{AQ.tema=0;AQ.ema=AQ.ema?AQ.ema*.95+fd*.05:fd}if(AQ.ema>.038){if(++AQ.slow>90&&(R3.ds||1)>.6){R3.ds=Math.max(.6,(R3.ds||1)-.15);AQ.slow=0;AQ.fast=0;AQ.lock=1;quality()}}else AQ.slow=Math.max(0,AQ.slow-1);
-  if(AQ.ema<.02&&!AQ.lock){if(++AQ.fast>600&&(R3.ds||1)<1){R3.ds=Math.min(1,(R3.ds||1)+.15);AQ.fast=0;quality()}}else AQ.fast=0}
+ /* 自動調整：平均低於約 47 fps 持續 1.5 秒就關一級效果。只往省的方向調，不會來回切換。
+    手機開省電模式時系統會鎖 30 fps：關了兩級都沒變快就當作是鎖住，把效果還回來、不再調 */
+ if(fd>0&&fd<.3&&!OPT.f30&&!R3.testing&&now>(AQ.hold||0)){AQ.ema=AQ.ema?AQ.ema*.94+fd*.06:fd;
+  if(AQ.ema>.0212&&!AQ.cap&&R3.pl<5){if(++AQ.bad>70){AQ.H=AQ.H||[];AQ.H.push([R3.pl,AQ.ema]);const h=AQ.H,n=h.length,q=n>2&&h.slice(-3).every(x=>x[1]>.0318&&x[1]<.0348);if(q&&R3.pl===4){/* 一路關到底還是剛好 30 fps：可能是系統鎖住，實際量一次再決定 */AQ.cap=1;tune(28)}else plSet(R3.pl+1);AQ.lock=1;AQ.ema=0}}else AQ.bad=Math.max(0,(AQ.bad||0)-2)}
+ if(AQ.shc&&fill1.shadow.map)shLite(1);
  /* 陰影：高畫質每幀更新，其他畫質隔一幀更新一次 */
- if(renderer.shadowMap.enabled){renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=QUAL.i>=2||(++AQ.n&1)===0||AQ.force;AQ.force=0}U.time.value=now/1000;U.cheer.value=G.cheerUntil>now?1:G.clu===2&&OPT.clu?.42:G.clu===1&&OPT.clu?.16:0;if(typeof rnSign==='function')rnSign();
+ if(renderer.shadowMap.enabled){renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=QUAL.i>=2&&R3.pl<1||(++AQ.n&1)===0||AQ.force;AQ.force=0}U.time.value=now/1000;U.cheer.value=G.cheerUntil>now?1:G.clu===2&&OPT.clu?.42:G.clu===1&&OPT.clu?.16:0;if(typeof rnSign==='function')rnSign();
 U.side.value=G&&G.scene?(G.scene.ti===0?1:0):G&&G.half===0?1:0; if(R3.ledM&&R3.ledM.map)R3.ledM.map.offset.x=(now*.00003)%1;
  if(GL3.sbc){glScoreboard();if(R3.sbSig!==GL3.sbSig&&R3.sbt){R3.sbSig=GL3.sbSig;R3.sbt.needsUpdate=true}}return dt}
 
