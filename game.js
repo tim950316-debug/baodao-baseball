@@ -3323,7 +3323,7 @@ let CHA=0;function chantTick(now){if(now-CHT<300)return;CHT=now;const el=$('chan
    幀距遠大於程式時間 → 卡在 GPU（畫面太重）；兩個差不多 → 卡在程式；只有碰螢幕時變慢 → 觸控 */
 const PERF={n:0,iv:0,ivMax:0,js:0,jsMax:0,last:0,t0:0};
 function perfTick(now,js){const P=PERF,iv=P.last?now-P.last:0;P.last=now;if(iv>0&&iv<500){P.n++;P.iv+=iv;P.ivMax=Math.max(P.ivMax,iv);P.js+=js;P.jsMax=Math.max(P.jsMax,js)}
- if(now-P.t0<500)return;const el=$('perf');if(!el)return;el.hidden=false;const n=Math.max(1,P.n),R=window.R3&&R3.ok?R3:null,inf=R&&R.renderer?R.renderer.info.render:null,AQ=R&&R.AQ,touch=(typeof joyV!=='undefined')&&(joyV.on||bjoyV.on||fjoyV.on);
+ const el=$('perf');if(!el)return;/* 暫停時畫面故意放慢，數字沒有意義，也會擋到按鈕：先收起來 */if(frame.idle){el.hidden=true;P.t0=now;P.n=0;P.iv=P.ivMax=P.js=P.jsMax=0;return}if(now-P.t0<500)return;el.hidden=false;const n=Math.max(1,P.n),R=window.R3&&R3.ok?R3:null,inf=R&&R.renderer?R.renderer.info.render:null,AQ=R&&R.AQ,touch=(typeof joyV!=='undefined')&&(joyV.on||bjoyV.on||fjoyV.on);
  el.textContent=`${Math.round(1000/(P.iv/n||16.7))} fps  幀距 ${(P.iv/n).toFixed(1)}/${P.ivMax.toFixed(0)}ms\n程式 ${(P.js/n).toFixed(1)}/${P.jsMax.toFixed(1)}ms\n${R?`解析度 ${((R.ds||1)*Math.min(devicePixelRatio,QUAL.cap[QUAL.i])).toFixed(2)}x${R?` ${R.PLN[R.pl]||''}`:''}  面 ${inf?Math.round(inf.triangles/1000)+'k':'?'}  繪 ${inf?inf.calls:'?'}`:'2D 畫面'}\n${QUAL.names[QUAL.i]} ${touch?'👆觸控中':''} ${G?G.view||'':''}`;
  P.n=0;P.iv=0;P.ivMax=0;P.js=0;P.jsMax=0;P.t0=now}
 /* 暫停、看賽後畫面時背景只要慢慢更新，省電也不會越玩越燙；「限制 30 幀」給容易發燙的手機用 */
