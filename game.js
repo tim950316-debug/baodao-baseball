@@ -7483,11 +7483,11 @@ function mirShot(rt,M,p,n,hide){const v3=()=>new THREE.Vector3(),cp=cam.position
 function mirUp(){const q=QUAL.i,ok=q>0&&(R3.ds||1)>.75,f=++MIR.n,asp=cam.aspect||1;let did=0;
  /* 濕掉的地面：高畫質每格都拍，平衡隔一格拍一次 */
  if(ok&&U.wet.value>.05){const w=q>1?768:448,W=asp>=1?w:Math.round(w*Math.max(.4,asp)),H=asp>=1?Math.round(w/Math.min(2.5,asp)):w;if(!MIR.g||MIR.g.width!==W||MIR.g.height!==H){if(MIR.g)MIR.g.dispose();MIR.g=mirTex(W,H,1);U.mirOn.value=0}
-  if(q>1||f&1||!U.mirOn.value){if(mirShot(MIR.g,U.mirM.value,new THREE.Vector3(0,.01,0),new THREE.Vector3(0,1,0),[...(R3.gnd||[]),GRS.m,...(R3.glass||[]),BLOB])){U.mir.value=MIR.g.texture;U.mirOn.value=1;did=1}}}
+  if(q>1||f&1||!U.mirOn.value){if(mirShot(MIR.g,U.mirM.value,new THREE.Vector3(0,.01,0),new THREE.Vector3(0,1,0),[...(R3.gnd||[]),GRS.m,R3.vol,...(R3.glass||[]),BLOB])){U.mir.value=MIR.g.texture;U.mirOn.value=1;did=1}}}
  else if(MIR.g&&U.mirOn.value){U.mirOn.value=0;U.mir.value=MIR.blk;MIR.g.dispose();MIR.g=null}
  /* 休息室玻璃：只拍鏡頭看得到、離得夠近的那一座 */
  let on=null;if(ok&&!did&&R3.glass&&(f%(q>1?2:5)===0||MIR.gk==null)){let best=1e9;R3.glass.forEach((m,i)=>{const g=m.userData,c=g.c,d=cam.position.distanceTo(c);if(d>best||d>230)return;const s=c.clone().project(cam);if(s.z>1||Math.abs(s.x)>1.5||Math.abs(s.y)>1.5)return;best=d;on=i});
-  if(on!=null){const m=R3.glass[on],g=m.userData,w=q>1?640:320;if(!g.rt||g.rt.width!==w){if(g.rt)g.rt.dispose();g.rt=mirTex(w,Math.max(64,Math.round(w/Math.max(.5,Math.min(2.4,asp)))))}if(mirShot(g.rt,g.u.uM.value,g.c,g.n,[...R3.glass,GRS.m])){g.u.uR.value=g.rt.texture;g.u.uOn.value=1;MIR.gk=on}}}
+  if(on!=null){const m=R3.glass[on],g=m.userData,w=q>1?640:320;if(!g.rt||g.rt.width!==w){if(g.rt)g.rt.dispose();g.rt=mirTex(w,Math.max(64,Math.round(w/Math.max(.5,Math.min(2.4,asp)))))}if(mirShot(g.rt,g.u.uM.value,g.c,g.n,[...R3.glass,GRS.m,R3.vol])){g.u.uR.value=g.rt.texture;g.u.uOn.value=1;MIR.gk=on}}}
  if(!ok&&R3.glass)R3.glass.forEach(m=>{const g=m.userData;if(g.rt){g.rt.dispose();g.rt=null;g.u.uOn.value=0;g.u.uR.value=MIR.blk;MIR.gk=null}})}
 /* 休息室前緣的玻璃護欄：斜看反光強、正面看幾乎透明 */
 function glassMake(L,c,n){const P=[],X=[];L.forEach(q=>{const b=P.length/3;q.forEach(p=>{const v=V(...p);P.push(v.x,v.y,v.z)});X.push(b,b+1,b+2,b,b+2,b+3)});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(X);
@@ -7503,6 +7503,27 @@ const GLOSS=new Set();let GENV=null;
 function glossy(m,k){m.envMapIntensity=k||1;m.envMap=GENV?GENV.texture:null;GLOSS.add(m);m.addEventListener('dispose',()=>GLOSS.delete(m));return m}
 function envGrab(){if(QUAL.i===0||!ST||!renderer)return;const key=ST.c+'|'+(SKS.slice(0,4)==='dusk'?'dusk'+Math.round((+SKS.slice(4)||0)*2):SKS);if(MIR.ek===key)return;MIR.ek=key;const rt=new THREE.WebGLCubeRenderTarget(192,{type:THREE.HalfFloatType}),cc=new THREE.CubeCamera(.5,2700,rt),S=[];cc.position.copy(V(0,24,6));scene.children.forEach(c=>{if(c.visible&&!c.isLight&&c!==ST.g&&c!==DOME&&c!==key){S.push(c);c.visible=false}});
  const lc=R3.emM&&R3.emM.color.clone();if(lc)R3.emM.color.multiplyScalar(14);const old=renderer.getRenderTarget();try{cc.update(renderer,scene);const pm=new THREE.PMREMGenerator(renderer),e=pm.fromCubemap(rt.texture);pm.dispose();if(GENV)GENV.dispose();GENV=e;GLOSS.forEach(m=>{const f=!m.envMap;m.envMap=e.texture;if(f)m.needsUpdate=true})}finally{rt.dispose();if(lc)R3.emM.color.copy(lc);S.forEach(c=>{c.visible=true});renderer.setRenderTarget(old)}}
+/* ---------- 空氣中的光束：每座燈一個光錐，照光穿過的厚度算亮度；有塵霧流動，下雨時更明顯 ---------- */
+const VOL={u:null};
+function volBeams(S){const P=[],N=[],A=[],T=[],R=[],X=[],M=20,v3=(x,y,z)=>new THREE.Vector3(x,y,z),cone=(o,q,r0,r1,ph)=>{const a=V(...o),b=V(...q),d=b.clone().sub(a),L=d.length();d.normalize();const e=v3(0,1,0).cross(d).normalize(),f=d.clone().cross(e),b0=P.length/3;
+  for(let j=0;j<2;j++)for(let i=0;i<=M;i++){const t=i/M*Math.PI*2,n=e.clone().multiplyScalar(Math.cos(t)).addScaledVector(f,Math.sin(t)),r=j?r1:r0,p=a.clone().addScaledVector(d,j*L).addScaledVector(n,r);P.push(p.x,p.y,p.z);N.push(n.x,n.y,n.z);A.push(d.x,d.y,d.z);T.push(j,ph);R.push(r)}
+  for(let i=0;i<M;i++){const k=b0+i,l=k+M+1;X.push(k,k+1,l,k+1,l+1,l)}};
+ /* 兩座燈塔各分三束，照向內野、左右外野；屋頂燈隔幾盞挑一盞，照向場內 */
+ S.lights.forEach((l,i)=>{const s=l[0]<0?1:-1;[[s*10,70,0],[s*110,190,0],[-s*60,210,0]].forEach((q,k)=>cone([l[0]+s*(k-1)*9,l[1],l[2]],q,4.5,21,i*3+k))});VOL.n0=X.length;
+ const rl=S.roofL.filter(l=>Math.hypot(l[0],l[1])>60).sort((a,b)=>Math.atan2(a[0],a[1]-120)-Math.atan2(b[0],b[1]-120)),n=Math.min(12,rl.length);for(let i=0;i<n;i++){const l=rl[Math.floor((i+.5)*rl.length/n)],k=.72+.2*((i*7)%5)/5;cone(l,[l[0]*(1-k),l[1]+(130-l[1])*k,0],3,15,i*1.7+9)}
+ const g=new THREE.BufferGeometry(),b=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));b('position',P,3);b('normal',N,3);b('aD',A,3);b('aT',T,2);b('aR',R,1);g.setIndex(X);
+ const u=VOL.u=VOL.u||{uK:{value:0},uC:{value:new THREE.Color(1,.97,.88)},uCld:{value:null},uTime:U.time,uWet:U.wet};u.uCld.value=textures().cloud;
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:u,side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.OneMinusDstColorFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+ vertexShader:'attribute vec3 aD;attribute vec2 aT;attribute float aR;varying vec3 vP,vN,vD;varying vec2 vT;varying float vR;void main(){vP=position;vN=normal;vD=aD;vT=aT;vR=aR;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 vP,vN,vD;varying vec2 vT;varying float vR;uniform sampler2D uCld;uniform float uK,uTime,uWet;uniform vec3 uC;
+void main(){vec3 e=vP-cameraPosition;float ds=length(e);e/=ds;vec3 a=normalize(vD);float c=dot(e,a);vec3 q=e-a*c;float s=max(length(q),.02),k=clamp(abs(dot(normalize(vN),q/s)),0.,1.);
+ /* 光穿過的厚度 ÷ 光束的粗細：靠近燈的地方最亮，往下慢慢散掉 */
+ float d=k*k*(1.5-.5*k)*2.7/(vR+6.)/max(s,.6);d*=smoothstep(1.,.5,vT.x)*smoothstep(0.,.015,vT.x)*smoothstep(8.,70.,ds);
+ d*=.8+.5*smoothstep(.2,-.9,c);
+ vec2 w=vec2(vP.x+vP.z*.6,vP.y*1.3-vP.z*.2)*.0042;float n=texture2D(uCld,w+vec2(uTime*.004,-uTime*.0025)+vT.y*.13).r*.6+texture2D(uCld,w*3.1+vec2(-uTime*.007,uTime*.003)).r*.4;
+ float o=uK*d*mix(.65,1.35,smoothstep(.25,.75,n));o=.24*(1.-exp(-o/.24));o+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(uC*max(o,0.),1.);}`}));m.frustumCulled=false;m.renderOrder=6;VOL.n1=X.length;return R3.vol=m}
+/* 晚上才看得到；下雨、陰天水氣多，更明顯；平衡畫質只畫一部分 */
+function volUp(){const m=R3.vol;if(!m)return;const q=QUAL.i,nt=U.nt.value,on=q>0&&nt>.12&&(R3.ds||1)>.75;m.visible=on;if(!on)return;m.geometry.setDrawRange(0,q>1?VOL.n1:VOL.n0+Math.floor((VOL.n1-VOL.n0)/2/120)*120);VOL.u.uK.value=nt*nt*(1+.7*U.wet.value)*(1+.25*Math.min(1,U.cheer.value))}
 /* ---------- 泛光：發光的材質把「有多亮」記在畫面的透明度裡，抓出來縮小、糊開，再疊回畫面 ---------- */
 const BLM={fb:null,L:[],w:0,h:0,sig:null};
 /* 標記會發光的材質。k 越大光暈越強；em=1 只算自發光的部分（例如亮著的窗戶） */
@@ -7522,7 +7543,7 @@ function bloom(){const s=renderer.getDrawingBufferSize(new THREE.Vector2()),W=s.
  renderer.autoClear=false;for(let i=n-1;i>0;i--){BLM.up.uniforms.k.value=.74;blmPass(BLM.up,L[i].texture,L[i].width,L[i].height,L[i-1])}
  /* 晚上最明顯，白天只剩一點點；下雨時空氣裡的光暈比較大；歡呼時招牌更亮 */const nt=U.nt.value;BLM.out.uniforms.k.value=(.14+.66*nt)*(1+.3*U.wet.value)*(1+.3*Math.min(1,U.cheer.value));blmPass(BLM.out,L[0].texture,L[0].width,L[0].height,null);renderer.autoClear=ac}
 /* 每一格：先拍倒影，再畫正式畫面，最後加泛光 */
-function shoot(){const IN=renderer.info;IN.autoReset=false;IN.reset();try{envGrab();mirUp()}catch(e){if(!MIR.bad){MIR.bad=1;console.warn('反射',e)}U.mirOn.value=0;renderer.setRenderTarget(null)}
+function shoot(){const IN=renderer.info;IN.autoReset=false;IN.reset();volUp();try{envGrab();mirUp()}catch(e){if(!MIR.bad){MIR.bad=1;console.warn('反射',e)}U.mirOn.value=0;renderer.setRenderTarget(null)}
  const on=QUAL.i>0&&(R3.ds||1)>.75&&!BLM.bad,sg=R3.signM;U.bl.value=on?1:0;if(sg)sg.blending=on?THREE.CustomBlending:THREE.NormalBlending;if(R3.glowM)R3.glowM.opacity=Math.min(1,LK.dm.gl)*(on?.6:1);
  renderer.render(scene,cam);if(on){try{bloom()}catch(e){BLM.bad=1;console.warn('泛光',e);renderer.setRenderTarget(null);renderer.autoClear=true;U.bl.value=0;renderer.render(scene,cam)}}else blmFree();U.bl.value=0;if(sg)sg.blending=THREE.NormalBlending;IN.autoReset=true}
 /* ---------- 立體座椅：同一張椅子複製幾千份，一次畫完。沒人坐的椅墊會收起來 ---------- */
@@ -7610,7 +7631,7 @@ function stadium(homeC){if(!MIR.blk){MIR.blk=new THREE.DataTexture(new Uint8Arra
   const lm=new THREE.MeshBasicMaterial({map:beamTex(),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,side:D,fog:false,opacity:.3}),bm=add(lp,lm);bm.renderOrder=4;R3.beams=[bm]}
  if(!R3.glowTex){const c=cnv(128,128),X=c.getContext('2d'),gr=X.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,253,235,.85)');gr.addColorStop(.12,'rgba(255,250,225,.32)');gr.addColorStop(.4,'rgba(255,248,220,.09)');gr.addColorStop(1,'rgba(255,250,225,0)');X.fillStyle=gr;X.fillRect(0,0,128,128);R3.glowTex=texOf(c,true)}
  const gm=R3.glowM=new THREE.SpriteMaterial({map:R3.glowTex,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,depthWrite:false,depthTest:false,toneMapped:false,fog:false,transparent:true});
- const gl=(L,s,to)=>{const sp=new THREE.Sprite(gm);sp.position.copy(V(L[0],L[1],L[2]));sp.scale.setScalar(s);sp.renderOrder=5;to.add(sp)};S.lights.forEach(L=>gl(L,150,grp));S.roofL.forEach(L=>gl(L,64,L[3]?HG:grp));
+ const gl=(L,s,to)=>{const sp=new THREE.Sprite(gm);sp.position.copy(V(L[0],L[1],L[2]));sp.scale.setScalar(s);sp.renderOrder=5;to.add(sp)};S.lights.forEach(L=>gl(L,150,grp));S.roofL.forEach(L=>gl(L,64,L[3]?HG:grp));grp.add(volBeams(S));
  if(!SKYL){const m=new THREE.ShaderMaterial({side:THREE.BackSide,fog:false,uniforms:{m:{value:WT.sky},a:{value:new THREE.Color()},b:{value:new THREE.Color()},w:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 u;uniform sampler2D m;uniform vec3 a,b;uniform float w;void main(){vec4 t=texture2D(m,vec2(u.x*3.,u.y));if(t.r<.5)discard;gl_FragColor=vec4(mix(a,b,t.b)+w*t.g*t.g*vec3(1.,.78,.45),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
