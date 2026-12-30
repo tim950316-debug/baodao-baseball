@@ -7082,7 +7082,7 @@ function quality(){if(!renderer)return;const i=QUAL.i,dpr=Math.max(1,Math.min(wi
  const on=sh>0;if(renderer.shadowMap.enabled!==on||key.shadow.mapSize.x!==sh){renderer.shadowMap.enabled=on;key.castShadow=on;renderer.shadowMap.type=i>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   if(on){key.shadow.mapSize.set(sh,sh);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}}scene&&scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)})}
  if(typeof AQ!=='undefined')AQ.force=1;renderer.toneMappingExposure=LK.ex*(i===0?1.05:1);if(R3.fans)fanCount();if(scene)scene.environmentIntensity=1;if(typeof GMAT!=='undefined'&&R3.ok)GMAT.forEach(m=>{const l=i===0;if(!!m.defines.LQ!==l){if(l)m.defines.LQ=1;else delete m.defines.LQ;m.needsUpdate=true}});if(fill1){const two=i>=2;if(fill1.castShadow!==two){fill1.castShadow=two;if(two){fill1.shadow.mapSize.set(1024,1024);fill1.shadow.bias=-.0005;fill1.shadow.normalBias=.05;fill1.shadow.radius=2}else if(fill1.shadow.map){fill1.shadow.map.dispose();fill1.shadow.map=null}}}}
-R3.quality=quality;R3.FAN=()=>FAN;R3.GIRL=()=>GIRL;
+R3.quality=quality;R3.GRS=()=>GRS;R3.FAN=()=>FAN;R3.GIRL=()=>GIRL;
 
 /* ---------- 程式產生的寫實貼圖：草皮條紋、紅土、木紋、皮革縫線 ---------- */
 const cnv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -7301,20 +7301,20 @@ function holeGeo(x0,x1,y0,y1){const cx=(x0+x1)/2,cy=(y0+y1)/2,sh=new THREE.Shape
 /* 滿場球衣：季後賽、快速比賽 */
 const bigCrowd=()=>POB||!G||(!G.fr&&!G.prac)||(G.fr&&G.fr.kind==='inv'&&invFill()>=1?1:0);
 function buildWorld(homeC,awayC,tn,ap){const PFB=bigCrowd();wallDraw();const pi=PKI%6,PK=PARKS[PKI],SC=SEATC[pi],SC2=shade(SC,-.14),BK=shade(PK.s||'#20364a',.45),CON='#565b61',CON2='#4c5157',RIS='#3c4147',WH='#dfe3e6',Z=[0,0,1];
- const kit=()=>({g:new MB(),st:new MB(),fc:new MB(),ld:new MB(),lp:new MB(),un:new MB(),fans:[]}),A=kit(),HU=kit(),wl=new MB(),bw=new MB(),tx=new MB();let K=A;const g=A.g,un=A.un;
+ const kit=()=>({g:new MB(),st:new MB(),fc:new MB(),ld:new MB(),lp:new MB(),un:new MB(),fans:[]}),A=Object.assign(kit(),{s3:[{q:new MB(),L:[]},{q:new MB(),L:[]}]}),HU=kit(),wl=new MB(),bw=new MB(),tx=new MB();let K=A;const g=A.g,un=A.un;
  const arc=[];for(let a=-Math.PI/4;a<=Math.PI/4+1e-6;a+=Math.PI/72){const R=fenceR(a);arc.push([R*Math.sin(a),R*Math.cos(a),a])}
  const hc=col3(homeC),pal=['#e9e8e3','#e9e8e3','#dcdad3','#1f2329','#1f2329','#2d323a','#8d9399','#6c737b','#2c4468','#4b6a8c','#7c3a40','#b49a62','#4f6b57','#a9bccd','#5a4438','#c98a78','#d9c7ae','#8a7a9c'].map(col3),dens=PFB?.98:.84,KS=[0,0,0,0,6,6,4,4,1,7,5];
  const mk=(x,y,z,yaw,c,o)=>K.fans.push(Object.assign({x,y,z,yaw,c,s:.95+Math.random()*.1,k:KS[rint(KS.length)],r:2+rint(4),ck:[2,3,2,7,1][rint(5)],ph:Math.random()*.98+(Math.random()<.5?1:0)},o));
  /* 球迷分布：內野幾乎都是主場球迷，左外野是客隊球迷區；客隊人氣高（或季後賽）時，中、右外野也會被客隊球迷佔走 */
- const ac=col3(awayC),AP=Math.min(1,ap+(PFB?.18:0));let zone='';const fan=(x,y,z)=>{if(Math.random()>dens)return;const a=Math.atan2(x,y),of=zone==='of'||zone==='co',wob=.05*Math.sin(z*.35+x*.05);let ph,pa;
+ const ac=col3(awayC),AP=Math.min(1,ap+(PFB?.18:0));let zone='';const fan=(x,y,z)=>{if(Math.random()>dens)return 0;const a=Math.atan2(x,y),of=zone==='of'||zone==='co',wob=.05*Math.sin(z*.35+x*.05);let ph,pa;
   if(!of){ph=PFB?.985:.94;pa=.006}else if(a+wob<-.2){pa=(PFB?.86:.62)+AP*.12;ph=PFB?.03:.08}else{const t=Math.max(0,AP-.55)/.45,k=a<.2?t*.78:t*.58;pa=PFB?Math.max(.1,k*1.1):k*.85+.03;ph=(PFB?.95:.76)*(1-Math.min(.92,pa*1.08))}
-  const aw0=pa>ph;if(!PFB){pa*=of?.5:.4;ph*=of?.42:.38}const u=Math.random(),s=u<pa?1:u<pa+ph?0:-1,o={sd:s<0?(aw0?1:0):s};if(s>=0&&Math.random()<(PFB?.78:.62))o.r=rint(2);mk(x,y,z-.75,Math.atan2(-x,60-y)+(Math.random()-.5)*.3,s===1?ac:s===0?hc:pal[rint(pal.length)],o)};
+  const aw0=pa>ph;if(!PFB){pa*=of?.5:.4;ph*=of?.42:.38}const u=Math.random(),s=u<pa?1:u<pa+ph?0:-1,o={sd:s<0?(aw0?1:0):s};if(s>=0&&Math.random()<(PFB?.78:.62))o.r=rint(2);mk(x,y,z-.75,Math.atan2(-x,60-y)+(Math.random()-.5)*.3,s===1?ac:s===0?hc:pal[rint(pal.length)],o);return 1};
  const L2=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(a[2]||0)+((b[2]||0)-(a[2]||0))*t],up=(p,h)=>[p[0],p[1],p[2]+h],p3=(p,z)=>[p[0],p[1],z];
  /* 一排看台：點都帶高度，左右兩端高度可以不同。ai：0 沒有走道、1 左側走道、2 整段走道 */
- const row=(A0,B0,A1,B1,rise,ai,alt)=>{const{g,st}=K,W0=Math.hypot(B0[0]-A0[0],B0[1]-A0[1]),t=ai===2?1:ai===1?Math.min(.6,3.6/W0):0;const quad=(t0,t1,col)=>{const a=L2(A0,B0,t0),b=L2(A0,B0,t1),c=L2(A1,B1,t1),d=L2(A1,B1,t0);g.quad(a,b,c,d,col,null,0,Z);g.quad(up(a,-rise),up(b,-rise),b,a,RIS)};
+ const row=(A0,B0,A1,B1,rise,ai,alt,ri)=>{const n3=K===A&&ri!=null&&zone!=='of'&&zone!=='co'?A.s3[ri<6?0:1]:null,g=K.g,st=n3?n3.q:K.st,W0=Math.hypot(B0[0]-A0[0],B0[1]-A0[1]),t=ai===2?1:ai===1?Math.min(.6,3.6/W0):0;const quad=(t0,t1,col)=>{const a=L2(A0,B0,t0),b=L2(A0,B0,t1),c=L2(A1,B1,t1),d=L2(A1,B1,t0);g.quad(a,b,c,d,col,null,0,Z);g.quad(up(a,-rise),up(b,-rise),b,a,RIS)};
   if(t<1)quad(t,1,alt?CON:CON2);if(t){quad(0,t,'#8b9096');const m0=L2(A0,A1,.5),m1=L2(L2(A0,B0,t),L2(A1,B1,t),.5),e0=A1,e1=L2(A1,B1,t),h=rise*.5,k=rise*.42;g.quad(up(m0,h),up(m1,h),up(e1,h),up(e0,h),'#969ba1',null,0,Z);g.quad(m0,m1,up(m1,k),up(m0,k),'#7b8086');g.quad(up(m0,k),up(m1,k),up(m1,h),up(m0,h),'#d9b93a')}
   if(t<1){const s0=L2(A1,B1,t),s1=B1,f0=L2(L2(A0,B0,t),s0,.93),f1=L2(B0,s1,.93),W=Math.hypot(s1[0]-s0[0],s1[1]-s0[1]),n=Math.max(1,Math.round(W/2.3)),h=Math.min(rise*.98,2.55);st.quad(up(f0,.05),up(f1,.05),up(f1,h),up(f0,h),alt?SC:SC2,[[0,0],[n,0],[n,1],[0,1]]);
-   for(let i=0;i<n;i++){const u=(i+.5)/n,p=L2(L2(L2(A0,B0,t),B0,u),L2(s0,s1,u),.68);fan(p[0],p[1],p[2])}}};
+   for(let i=0;i<n;i++){const u=(i+.5)/n,p=L2(L2(L2(A0,B0,t),B0,u),L2(s0,s1,u),.68);const sit=fan(p[0],p[1],p[2]);if(n3){const f=L2(f0,f1,u),e=L2(L2(A0,B0,t),B0,u);n3.L.push([f[0],f[1],f[2],Math.atan2(e[0]-f[0],f[1]-e[1]),W/n/2.3,h/2.5,alt?SC:SC2,sit?0:1])}}}};
  /* 環狀路線的節點：p 牆腳、n 往外的方向、off 第一排距離、d 每排深度、z 第一排高度、rs 每排高度、h 牆高 */
  const N=[],seg=[],node=(p,n,q)=>N.push(Object.assign({p,n},q)),OF={off:6,d:3.3,z:12,rs:2.7},SD={off:3,d:3.3,z:3,rs:2.6,h:3.5},HM={off:4,d:4.4,z:1.5,rs:2.9,h:3.6},lerpQ=(a,b,t)=>{const o={};for(const k in a)o[k]=a[k]+(b[k]-a[k])*t;return o};OF.h=PH.wallH;
  const Qs=(sg,s,o)=>[sg*.7071*(s+o),.7071*(s-o)],ns=sg=>[sg*.7071,-.7071],end=i=>seg.push(i);
@@ -7334,7 +7334,7 @@ function buildWorld(homeC,awayC,tn,ap){const PFB=bigCrowd();wallDraw();const pi=
   g.quad(at(a,.8,a.h-.4),at(b,.8,b.h-.4),at(b,b.off,b.h-.4),at(a,a.off,a.h-.4),'#3a3f45',null,0,Z);
   if(!eye&&(of||e.k==='co')){const za=a.z-a.rs,zb=b.z-b.rs;g.quad(at(a,a.off-.1,Math.min(za,a.h-.4)),at(b,b.off-.1,Math.min(zb,b.h-.4)),at(b,b.off-.1,b.z),at(a,a.off-.1,a.z),'#2a2f35');if(of)A.ld.quad(at(a,5.8,9.5),at(b,5.8,9.5),at(b,5.8,12.05),at(a,5.8,12.05),[1,1,1],[[len/64,0],[(len+sg)/64,0],[(len+sg)/64,1],[len/64,1]])}
   /* 下層 */
-  for(let r=0;r<rows;r++){const A0=at(a,a.off+r*a.d,a.z+r*a.rs),B0=at(b,b.off+r*b.d,b.z+r*b.rs),A1=at(a,a.off+(r+1)*a.d,a.z+r*a.rs),B1=at(b,b.off+(r+1)*b.d,b.z+r*b.rs);if(eye){g.quad(A0,B0,B1,A1,'#0d2c1b',null,0,Z);g.quad(up(A0,-a.rs),up(B0,-b.rs),B0,A0,'#0a2516')}else row(A0,B0,A1,B1,(a.rs+b.rs)/2,e.ai,r%2)}
+  for(let r=0;r<rows;r++){const A0=at(a,a.off+r*a.d,a.z+r*a.rs),B0=at(b,b.off+r*b.d,b.z+r*b.rs),A1=at(a,a.off+(r+1)*a.d,a.z+r*a.rs),B1=at(b,b.off+(r+1)*b.d,b.z+r*b.rs);if(eye){g.quad(A0,B0,B1,A1,'#0d2c1b',null,0,Z);g.quad(up(A0,-a.rs),up(B0,-b.rs),B0,A0,'#0a2516')}else row(A0,B0,A1,B1,(a.rs+b.rs)/2,e.ai,r%2,r)}
   if(POB&&of){const p0=a.p,p1=b.p,n=2;for(let q=0;q<n;q++){const s0=L2(p0,p1,q/n),s1=L2(p0,p1,(q+1)/n),rr=Math.hypot(s0[0],s0[1]),Kk=(rr+5.6)/rr;[homeC,'#f6f3e6','#e9b93a'].forEach((cl,j)=>{const r0=1-j*.33,r1=r0-.33;for(let m=0;m<5;m++){const w=(k,r)=>{const an=Math.PI*k/5,u=.5-.5*Math.cos(an)*r;return[(s0[0]+(s1[0]-s0[0])*u)*Kk,(s0[1]+(s1[1]-s0[1])*u)*Kk,14.6-Math.sin(an)*r*3.6]};g.quad(w(m,r0),w(m+1,r0),w(m+1,Math.max(0,r1)),w(m,Math.max(0,r1)),cl)}})}}
   const Ra=a.off+rows*a.d,Rb=b.off+rows*b.d,za=a.z+(rows-1)*a.rs,zb=b.z+(rows-1)*b.rs;
   if(!U){/* 中外野開口：矮牆，可以看到天際線和大螢幕 */const c=eye?'#0c2418':WH;g.quad(at(a,Ra,za),at(b,Rb,zb),at(b,Rb,zb+7),at(a,Ra,za+7),c);g.quad(at(a,Ra,za+7),at(b,Rb,zb+7),at(b,Rb+2,zb+7),at(a,Ra+2,za+7),homeC,null,0,Z);un.quad(at(a,Ra-.1,za+6.2),at(b,Rb-.1,zb+6.2),at(b,Rb-.1,zb+7),at(a,Ra-.1,za+7),homeC)}
@@ -7420,8 +7420,44 @@ function signTex(tn,n,col){const c=cnv(1024,148),X=c.getContext('2d');X.clearRec
 const quads=(L,w,h,col)=>{const g=new THREE.PlaneGeometry(1,1);g.translate(w?0.5:0,.5,0);return g};
 function inst(L,geo,mat,f){const m=new THREE.InstancedMesh(geo,mat,L.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),u=new THREE.Vector3(0,1,0);L.forEach((x,i)=>{const o=f(x,i);Q.setFromAxisAngle(u,o.r||0);P.copy(V(x[0],x[1],x[2]));S.set(o.w,o.h,1);M.compose(P,Q,S);m.setMatrixAt(i,M);if(o.c)m.setColorAt(i,o.c)});m.frustumCulled=false;return m}
 
+/* ---------- 立體座椅：同一張椅子複製幾千份，一次畫完。沒人坐的椅墊會收起來 ---------- */
+function seatGeo(){const P=[],N=[],C=[],A=[],q=(a,b,c,d,n,l,k)=>{for(const v of[a,b,c,a,c,d]){P.push(...v);N.push(...n);C.push(l,l,l);A.push(k||0)}};
+ /* 椅背：三片微微包覆 */const X=[-.98,-.4,.4,.98],Zb=[.2,0,0,.2],y0=1.05,y1=2.5,r=.22;for(let i=0;i<3;i++){const n=nr3([-(Zb[i+1]-Zb[i]),.12,X[i+1]-X[i]]);q([X[i],y0,Zb[i]+.06],[X[i+1],y0,Zb[i+1]+.06],[X[i+1],y1,Zb[i+1]-r],[X[i],y1,Zb[i]-r],n,i===1?1:.9);q([X[i],y1,Zb[i]-r],[X[i+1],y1,Zb[i+1]-r],[X[i+1],y1-.03,Zb[i+1]-r-.13],[X[i],y1-.03,Zb[i]-r-.13],[0,1,0],1.25)}
+ /* 椅墊（k=1 的點會繞著椅背下緣收起來） */q([-.86,1.22,.1],[-.8,1.3,1.45],[.8,1.3,1.45],[.86,1.22,.1],[0,1,.08],1.05,1);q([-.8,1.12,1.45],[.8,1.12,1.45],[.8,1.3,1.45],[-.8,1.3,1.45],[0,0,1],.72,1);
+ /* 扶手和椅腳 */q([-1.1,1.72,-.1],[-1.1,1.72,1.1],[-.98,1.72,1.1],[-.98,1.72,-.1],[0,1,0],.32);q([-1.1,.0,1.1],[-.98,.0,1.1],[-.98,1.72,1.1],[-1.1,1.72,1.1],[0,0,1],.2);
+ const g=new THREE.BufferGeometry(),b=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));b('position',P,3);b('normal',N,3);b('color',C,3);b('aK',A,1);return g}
+function seatMesh(L){const g=seatGeo(),mt=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:0,side:THREE.DoubleSide}),n=L.length,m=new THREE.InstancedMesh(g,mt,n),F=new Float32Array(n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),u=new THREE.Vector3(0,1,0),cc={};
+ mt.onBeforeCompile=sh=>{sh.uniforms.uNt=U.nt;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aK,aU;varying float vH;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nif(aK*aU>.5)objectNormal=vec3(0.,-.17,-.98);').replace('#include <begin_vertex>','#include <begin_vertex>\nif(aK*aU>.5)transformed=vec3(position.x,1.2+position.z*.95,.2+(1.3-position.y)*.8-position.z*.06);\nvH=instanceMatrix[3][1]+position.y;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vH;uniform float uNt;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.72*mix(mix(1.,1.4,smoothstep(0.,14.,vH)),mix(.62,1.,smoothstep(0.,7.,vH))*mix(1.,.62,smoothstep(16.,110.,vH)),uNt);')};mt.customProgramCacheKey=()=>'seat3';
+ L.forEach((s,i)=>{Q.setFromAxisAngle(u,s[3]);P.copy(V(s[0],s[1],s[2]));S.set(s[4],s[5],1);M.compose(P,Q,S);m.setMatrixAt(i,M);m.setColorAt(i,cc[s[6]]=cc[s[6]]||col3(s[6]));F[i]=s[7]});g.setAttribute('aU',new THREE.InstancedBufferAttribute(F,1));m.frustumCulled=false;return m}
+/* ---------- 立體草皮：一叢草複製上萬份，永遠鋪在鏡頭前面那一塊，走到哪鋪到哪 ---------- */
+const GRS={m:null,S:0,N:[0,10000,22000],R:[0,36,46]};
+function grassMesh(){if(GRS.m)return GRS.m;const n=GRS.N[2],P=[],N=[],T=[],R=rng32(77);
+ for(let b=0;b<4;b++){const a=b*1.7+.4,ox=Math.cos(b*2.4)*.13*(b?1:0),oz=Math.sin(b*2.4)*.13*(b?1:0),w=.034,dx=Math.cos(a)*w,dz=Math.sin(a)*w,h=[1,.8,.9,.66][b],lx=Math.cos(a+1.3)*.3,lz=Math.sin(a+1.3)*.3;P.push(ox-dx,0,oz-dz,ox+dx,0,oz+dz,ox+lx*.2,h,oz+lz*.2);for(let k=0;k<3;k++)N.push(0,1,0);T.push(0,0,1)}
+ const g=new THREE.InstancedBufferGeometry(),A=new Float32Array(n*4);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(T,1));for(let i=0;i<n*4;i++)A[i]=R();g.setAttribute('aG',new THREE.InstancedBufferAttribute(A,4));
+ const u=GRS.u={uFld:{value:null},uC:{value:new THREE.Vector2()},uR:{value:40},uPx:{value:300},uBl:{value:new THREE.Vector3(0,99,0)},uFB:{value:new THREE.Vector4(FX0,FY0,FX1-FX0,FY1-FY0)}},m=new THREE.MeshStandardMaterial({roughness:.93,metalness:0,envMapIntensity:.3,side:THREE.DoubleSide});
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u,{uTime:U.time,uNt:U.nt,uWet:U.wet});sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+attribute float aT;attribute vec4 aG;uniform sampler2D uFld;uniform vec2 uC;uniform vec3 uBl;uniform float uR,uPx,uTime,uNt,uWet;uniform vec4 uFB;varying vec3 vGC;`).replace('#include <begin_vertex>',`
+vec3 transformed=vec3(0.,-5.,0.);vGC=vec3(0.);
+{float S=uR*2.;vec2 w=aG.xy*S;w+=S*floor((uC-w)/S+.5);vec2 f=vec2(w.x,-w.y),uvf=(f-uFB.xy)/uFB.zw;
+ float dc=distance(w,uC)/uR,d=distance(cameraPosition,vec3(w.x,0.,w.y)),s=(.6+.4*step(.25,aG.z)+aG.w*.25)*smoothstep(1.,.8,dc)*smoothstep(.9,2.,uPx*.17/d);
+ /* 邊線外的休息室、看台下面不長草 */float o=.7071*(abs(f.x)-f.y);if(o>43.5||length(f)<9.)s=0.;
+ if(s>.03){vec3 c=texture2D(uFld,uvf).rgb;s*=smoothstep(.02,.06,c.g-c.r);
+  if(uBl.y<1.2)s*=smoothstep(.25,1.1,distance(uBl.xz,w));
+  if(s>.03){float a=aG.z*6.2831,ca=cos(a),sa=sin(a);vec3 p=position;p.xz=mat2(ca,sa,-sa,ca)*p.xz*(.8+.4*aG.w);p.xz*=max(1.,d/(uPx*.055));p.y*=.17*s;p.xz+=aT*.02*vec2(sin(uTime*1.7+w.x*.4+aG.w*3.),cos(uTime*1.3+w.y*.4));
+   transformed=vec3(w.x,0.,w.y)+p;
+   /* 和地面同一套割草條紋、夜間亮度，草才會和地面融在一起 */
+   vec2 v=cameraPosition.xz-w;float vl=max(length(v),.01);v/=vl;float s1=sign(sin((w.x+w.y)*.7071/17.*3.14159)),s2=sign(sin((w.x-w.y)*.7071/17.*3.14159)),mow=s1*dot(v,vec2(.7071,-.7071))+s2*.75*dot(v,vec2(.7071,.7071));c*=1.+mow*.14;
+   float gz=1.-clamp(cameraPosition.y/max(vl,1.)*2.2,0.,1.);c=mix(c,c*vec3(1.16,1.06,.86),gz*.7);float nd=length((w-vec2(0.,-110.))*vec2(1.,.82));c*=mix(1.,mix(.5,1.06,smoothstep(330.,60.,nd)),uNt)*(1.-uWet*.3);
+   float kf=smoothstep(1.,.6,dc)*smoothstep(1.,2.4,uPx*.17/d);vGC=c*mix(1.,mix(.62,1.75,aT)*(.8+.4*fract(aG.w*7.3)),kf);}}}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGC;').replace('#include <color_fragment>','diffuseColor.rgb=vGC;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);')};m.customProgramCacheKey=()=>'grs1';
+ const M=GRS.m=new THREE.Mesh(g,m);M.frustumCulled=false;M.receiveShadow=true;M.visible=false;scene.add(M);return M}
+/* 每一格：鏡頭低、離草夠近才鋪；太遠看不出草葉就整片不畫 */
+function grassUp(c){const q=QUAL.i,on=q>0&&(R3.ds||1)>.75&&c.f>0&&!(G&&G.scene);if(!on){if(GRS.m)GRS.m.visible=false;return}const vf=Math.atan((geo.H-c.cy)/c.f),dn=c.pitch+vf,z=Math.max(.5,c.pz),d1=dn>.02?Math.min(400,z/Math.tan(Math.min(1.5,dn))):400,/* 本壘後方的鏡頭：前面是紅土，從草開始的地方鋪 */d0=c.py<10&&Math.abs(c.yaw)<.5?Math.max(d1,16-c.py):d1,px=c.f*.17/Math.hypot(z,d0);if(px<1){if(GRS.m)GRS.m.visible=false;return}
+ const m=grassMesh(),u=GRS.u,R=Math.max(18,Math.min(GRS.R[q],(c.f*.13-d0)/1.5)),k=Math.max(0,d0)+R*.55,p=V(c.px+Math.sin(c.yaw)*k,c.py+Math.cos(c.yaw)*k,0);u.uC.value.set(p.x,p.z);u.uR.value=R;u.uPx.value=c.f;u.uFld.value=textures().field;if(BALL.visible)u.uBl.value.copy(BALL.position);else u.uBl.value.y=99;m.geometry.instanceCount=GRS.N[q];m.visible=true}
 /* 省電 55%、平衡 85% 的觀眾 */
-function fanCount(){const k=[.5,.85,1][QUAL.i];(R3.fans||[]).forEach(m=>{m.count=Math.max(1,Math.round(m.n0*k))})}
+function seatVis(){const q=QUAL.i;(R3.s3||[]).forEach(([a,b],k)=>{const on=k?q>1:q>0;if(a)a.visible=on;if(b)b.visible=!on})}
+function fanCount(){seatVis();const k=[.5,.85,1][QUAL.i];(R3.fans||[]).forEach(m=>{m.count=Math.max(1,Math.round(m.n0*k))})}
 let ST=null,SKYL=null;const WT={};
 function stadium(homeC){const aw=G&&G.teams&&G.teams[0]?G.teams[0].c:'#4a5560',tn=G&&G.teams&&G.teams[1]?G.teams[1].a:'寶島',ap=G&&typeof awayHot==='function'?awayHot():.4,DM=!!(G&&G.dome),SK=[homeC,aw,tn,PKI,POB,ap,bigCrowd(),DM].join('|');if(ST&&ST.c===SK){sky();return}
  if(ST){scene.remove(ST.g);ST.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();(Array.isArray(o.material)?o.material:o.material?[o.material]:[]).forEach(m=>m.dispose())});ST.own.forEach(t=>t.dispose())}
@@ -7439,7 +7475,7 @@ function stadium(homeC){const aw=G&&G.teams&&G.teams[0]?G.teams[0].c:'#4a5560',t
  const wt=wallTex(PKI),bt=bsTex(PKI),lt=ledTex(tn,homeC),sgt=signTex(tn,PARKS[PKI].n,homeC);own.push(wt,bt,lt,sgt);
  const gm0=swayMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:.04,side:D})),sm0=swayMat(new THREE.MeshStandardMaterial({map:WT.seat,vertexColors:true,roughness:.48,metalness:0,alphaTest:.5,side:D}));
  R3.facM=swayMat(new THREE.MeshStandardMaterial({map:WT.fac,emissiveMap:WT.lit,emissive:new THREE.Color(1,1,1),emissiveIntensity:.9,vertexColors:true,roughness:.7,side:D}));R3.ledM=new THREE.MeshBasicMaterial({map:lt,side:D});R3.emM=new THREE.MeshBasicMaterial({map:WT.lamp,toneMapped:false,fog:false,side:D});R3.unM=new THREE.MeshBasicMaterial({vertexColors:true,side:D});
- const HG=R3.HG=new THREE.Group();grp.add(HG);R3.fans=[];[[S.A,grp],[S.HU,HG]].forEach(([k,to])=>{add(k.g,gm0,to===grp,to);add(k.st,sm0,0,to);add(k.fc,R3.facM,0,to);add(k.ld,R3.ledM,0,to);add(k.lp,R3.emM,0,to);add(k.un,R3.unM,0,to);
+ const HG=R3.HG=new THREE.Group();grp.add(HG);R3.fans=[];[[S.A,grp],[S.HU,HG]].forEach(([k,to])=>{add(k.g,gm0,to===grp,to);add(k.st,sm0,0,to);if(k.s3)R3.s3=k.s3.map(z=>{const m=z.L.length?seatMesh(z.L):null;if(m)to.add(m);return[m,add(z.q,sm0,0,to)]});add(k.fc,R3.facM,0,to);add(k.ld,R3.ledM,0,to);add(k.lp,R3.emM,0,to);add(k.un,R3.unM,0,to);
   /* 洗牌：省電模式只畫前面一部分的觀眾，看起來才會平均 */const F=k.fans.filter(f=>f.b).concat(k.fans.filter(f=>!f.b).sort(()=>Math.random()-.5));if(F.length){const m=fanMesh(F);m.n0=F.length;R3.fans.push(m);to.add(m)}});FAN.mesh=R3.fans[0];fanCount();
  add(S.wl,swayMat(new THREE.MeshStandardMaterial({map:wt,roughness:.6,side:D})),1);add(S.bw,swayMat(new THREE.MeshStandardMaterial({map:bt,roughness:.55,side:D})),1);
  if(!R3.atl&&GL3.atlC){R3.atl=texOf(GL3.atlC,true);R3.atl.flipY=false}
@@ -8036,7 +8072,7 @@ function batPlace(I,o,S){const sLo=o.lh?'r':'l',sHi=o.lh?'l':'r',lo=I.B[sLo+'Han
 /* ---------- 相機 ---------- */
 function setCam(c,near){const{W,H}=geo;cam.fov=2*Math.atan(H/2/c.f)/DEG;cam.aspect=W/Math.max(1,H);cam.near=near||.5;
  const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),sp=Math.sin(c.pitch),cp=Math.cos(c.pitch);cam.position.copy(V(c.px,c.py,c.pz));if(R3.HG)R3.HG.visible=!(c.py<-30&&Math.hypot(c.px,c.py)>66&&c.pz>20);if(R3.jets)R3.jets.visible=U.cheer.value>0&&QUAL.i>0;if(R3.beams){const v=U.nt.value>.35||U.cheer.value>0;R3.beams.forEach((m,i)=>{m.visible=v&&QUAL.i>0;m.material.opacity=(U.cheer.value>0?.5:.26)*(.8+.2*Math.sin(U.time.value*3+i))})}cam.up.copy(V(sy*sp,cy*sp,cp));cam.lookAt(V(c.px+sy*cp,c.py+cy*cp,c.pz-sp));
- if(Math.abs(c.cx-W/2)>.5||Math.abs(c.cy-H/2)>.5)cam.setViewOffset(W,H,W/2-c.cx,H/2-c.cy,W,H);else cam.clearViewOffset();cam.updateProjectionMatrix()}
+ if(Math.abs(c.cx-W/2)>.5||Math.abs(c.cy-H/2)>.5)cam.setViewOffset(W,H,W/2-c.cx,H/2-c.cy,W,H);else cam.clearViewOffset();cam.updateProjectionMatrix();grassUp(c)}
 function focus(x,y,S){const D=LK.dir,l=420/Math.hypot(...D);key.target.position.copy(Vt(x,y,0));key.position.copy(Vt(x+D[0]*l,y+D[1]*l,D[2]*l));const set=(L,S,n,f)=>{const sc=L.shadow.camera;if(sc.right!==S||sc.near!==n){sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.near=n;sc.far=f;sc.updateProjectionMatrix()}};set(key,S,120,760);
  /* 對面的燈塔：高畫質時也有影子，晚上每個人腳下會有兩道影子 */fill1.target.position.copy(Vt(x,y,0));fill1.position.copy(Vt(x+230,y+190,290));if(fill1.castShadow)set(fill1,S,120,760)}
 /* 腳下的接觸陰影：讓人踩在地上，不會像浮在半空中 */
@@ -8088,8 +8124,8 @@ R3.field=guard(function(now){const fp=G.fp;if(!fp)return;show();size();const dt=
 
 R3.snap=function(c,L,now,keep){AQ.force=1;if(!keep)POLE=new WeakMap();show();size();tick(now);stadium(c.home||(G&&G.teams&&G.teams[1]?G.teams[1].c:'#2255aa'));setCam(c,.3);people(L,now,.016,c);focus(c.fx||0,c.fy||0,c.fs||40);BALL.visible=false;TRAIL.visible=false;renderer.render(scene,cam)};
 /* 選單背景：把球場拍成一張照片 */
-R3.still=function(L,c,w,h){const pr=renderer.getPixelRatio();try{people([],performance.now(),.016,c);people(L,performance.now(),.016,c);blobs(L);renderer.setPixelRatio(1);renderer.setSize(w,h,false);cam.fov=c.fov;cam.aspect=w/h;cam.near=1;cam.clearViewOffset();cam.position.copy(V(c.px,c.py,c.pz));cam.up.set(0,1,0);cam.lookAt(V(c.tx,c.ty,c.tz));cam.updateProjectionMatrix();focus(c.tx,c.ty,40);BALL.visible=false;TRAIL.visible=false;renderer.render(scene,cam);return cv4.toDataURL('image/jpeg',.85)}finally{renderer.setPixelRatio(pr);SKS='';lastT=0}};
-R3.poster=function(o){const pr=renderer.getPixelRatio(),pk=PKI;try{parkSet(o.pk||0);GL3.hero={t:o.n||o.a,s:'歡迎光臨'};GL3.sbSig='';R3.wxk=o.k;R3.dusk=o.dusk!=null?o.dusk:null;stadium(o.c);glScoreboard();if(R3.sbt)R3.sbt.needsUpdate=true;R3.sbSig='';people([],performance.now(),.016,{px:o.px,py:o.py,pz:o.pz,yaw:0,pitch:0,f:500});blobs([]);renderer.setPixelRatio(1);renderer.setSize(o.w,o.h,false);cam.fov=o.fov;cam.aspect=o.w/o.h;cam.near=1;cam.clearViewOffset();cam.position.copy(V(o.px,o.py,o.pz));cam.up.set(0,1,0);cam.lookAt(V(o.tx,o.ty,o.tz));cam.updateProjectionMatrix();if(R3.HG)R3.HG.visible=false;focus(0,60,150);BALL.visible=false;TRAIL.visible=false;U.time.value=performance.now()/1000;renderer.render(scene,cam);return cv4.toDataURL('image/jpeg',.8)}finally{R3.wxk=null;R3.dusk=null;GL3.hero=null;GL3.sbSig='';SKS='';renderer.setPixelRatio(pr);parkSet(pk);lastT=0}};
+R3.still=function(L,c,w,h){const pr=renderer.getPixelRatio();try{if(GRS.m)GRS.m.visible=false;people([],performance.now(),.016,c);people(L,performance.now(),.016,c);blobs(L);renderer.setPixelRatio(1);renderer.setSize(w,h,false);cam.fov=c.fov;cam.aspect=w/h;cam.near=1;cam.clearViewOffset();cam.position.copy(V(c.px,c.py,c.pz));cam.up.set(0,1,0);cam.lookAt(V(c.tx,c.ty,c.tz));cam.updateProjectionMatrix();focus(c.tx,c.ty,40);BALL.visible=false;TRAIL.visible=false;renderer.render(scene,cam);return cv4.toDataURL('image/jpeg',.85)}finally{renderer.setPixelRatio(pr);SKS='';lastT=0}};
+R3.poster=function(o){const pr=renderer.getPixelRatio(),pk=PKI;try{if(GRS.m)GRS.m.visible=false;parkSet(o.pk||0);GL3.hero={t:o.n||o.a,s:'歡迎光臨'};GL3.sbSig='';R3.wxk=o.k;R3.dusk=o.dusk!=null?o.dusk:null;stadium(o.c);glScoreboard();if(R3.sbt)R3.sbt.needsUpdate=true;R3.sbSig='';people([],performance.now(),.016,{px:o.px,py:o.py,pz:o.pz,yaw:0,pitch:0,f:500});blobs([]);renderer.setPixelRatio(1);renderer.setSize(o.w,o.h,false);cam.fov=o.fov;cam.aspect=o.w/o.h;cam.near=1;cam.clearViewOffset();cam.position.copy(V(o.px,o.py,o.pz));cam.up.set(0,1,0);cam.lookAt(V(o.tx,o.ty,o.tz));cam.updateProjectionMatrix();if(R3.HG)R3.HG.visible=false;focus(0,60,150);BALL.visible=false;TRAIL.visible=false;U.time.value=performance.now()/1000;renderer.render(scene,cam);return cv4.toDataURL('image/jpeg',.8)}finally{R3.wxk=null;R3.dusk=null;GL3.hero=null;GL3.sbSig='';SKS='';renderer.setPixelRatio(pr);parkSet(pk);lastT=0}};
 /* ---------- 載入模型 ---------- */
 function parseGLB(buf){return new Promise((res,rej)=>{const ld=new GLTFLoader(),cib=window.createImageBitmap;try{window.createImageBitmap=undefined}catch(e){}
  try{ld.parse(buf,'',g=>res(g),e=>rej(e))}catch(e){rej(e)}finally{try{window.createImageBitmap=cib}catch(e){}}})}
