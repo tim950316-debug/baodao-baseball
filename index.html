@@ -134,6 +134,8 @@ body.wk #pinfo{visibility:hidden!important}
 #wxT{position:absolute;left:8px;top:8px;z-index:2;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.5);pointer-events:none}#wxT:empty{display:none}
 body.playing #wxT{top:39px;left:calc(50% + 34px);font-size:10.5px;padding:1px 7px}body.playing #frTag{display:none}
 #stc{position:absolute;left:10px;top:84px;z-index:2;display:grid;grid-template-columns:auto auto auto auto;gap:0 7px;align-items:baseline;padding:6px 11px;border-radius:12px;background:rgba(8,12,10,.82);pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}#stc.on{opacity:1;transform:none}#stc b{font:700 19px Oswald,'Noto Sans TC',sans-serif;text-align:right;font-variant-numeric:tabular-nums}#stc small{font-size:11px;color:#b9c6bf}
+#csB{display:flex;gap:6px;align-items:center;margin-bottom:8px}#csB[hidden]{display:none}#csB span{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#csB em{font-style:normal;font-size:12px;font-weight:700;color:#5ee08a;white-space:nowrap}#csB button{min-height:38px;padding:0 13px;border-radius:19px;border:1.5px solid #46554c;background:rgba(18,24,21,.9);color:#dfe7e2;font-size:13px;font-weight:700;white-space:nowrap}#csB button[data-cs=y]{border-color:#ffd84d;color:#ffe48a}
+body.playing #csB{position:absolute;left:12px;bottom:190px;width:min(290px,37vw);margin:0;padding:4px 5px 4px 12px;border-radius:24px;background:rgba(10,14,12,.82);pointer-events:auto;z-index:6}
 #dalB{display:flex;gap:4px;align-items:center;margin-bottom:8px}#dalB[hidden]{display:none}#dalB small{font-size:10px;line-height:1.25;color:#c3cec8;white-space:nowrap}#dalB button{flex:1;min-width:0;min-height:34px;padding:2px 0;border-radius:18px;border:1.5px solid #46554c;background:rgba(18,24,21,.85);color:#dfe7e2;font-size:12px;font-weight:700;white-space:nowrap}#dalB button.on{border-color:#5ee08a;color:#a8f5c4}
 body.playing #dalB{position:absolute;left:12px;z-index:5;bottom:150px;width:min(280px,36vw);margin:0;pointer-events:auto}
 #gsB{display:flex;gap:4px;align-items:center;margin-bottom:8px}#gsB[hidden]{display:none}#gsB small{font-size:11px;color:#c3cec8;white-space:nowrap}#gsB button{flex:1;min-width:0;min-height:34px;padding:2px 0;border-radius:18px;border:1.5px solid #46554c;background:rgba(18,24,21,.85);color:#dfe7e2;font-size:12.5px;font-weight:700;white-space:nowrap}#gsB button.on{border-color:#ffd84d;color:#ffe48a}
@@ -422,7 +424,7 @@ body.hlr #fldUI,body.hlr .cap,body.hlr #flash{visibility:hidden}
    <div id="wP"><small>投手</small><b id="pName">—</b><span id="pLine"></span><div class="sta"><i id="sta"></i></div></div>
   </div>
   <div id="batUI"><div id="gsB" hidden></div><div id="bjoy" class="joyb"><i id="bknob" class="knobb"></i></div><div class="sbtns" id="swB"><button class="sw" data-sw="c">接觸<small>圈大・力小</small></button><button class="sw" data-sw="n">一般揮棒</button><button class="sw" data-sw="p">強力<small>圈小・力大</small></button><button class="sw" data-sw="b">短打</button></div><div class="hint" id="bHint" style="margin-top:8px"><b>打擊：</b>用<b>搖桿</b>（或在畫面上拖曳）移動白色打擊圈（PCI），對準球會進壘的位置，球進壘的瞬間按揮棒鍵。不按就是不揮。打擊圈在球上方容易打滾地，在球下方容易打高飛。</div><div class="sbtns" id="stealB" style="margin-top:8px" hidden></div></div>
-  <div id="pitUI" hidden><div id="dalB" hidden></div>
+  <div id="pitUI" hidden><div id="dalB" hidden></div><div id="csB" hidden></div>
    <div class="pbtns" id="pbtns"></div>
    <div class="hint" id="pHint">選擇球種</div>
    <div class="pgrid"><div id="joy"><i id="knob"></i></div><div class="pcol"><div id="pkB" hidden></div><div class="meter m3"><s id="relL"></s><u id="powM"></u><i id="needle"></i></div>
@@ -483,7 +485,7 @@ body.hlr #fldUI,body.hlr .cap,body.hlr #flash{visibility:hidden}
 <div class="ov" id="sheet" hidden><div class="ocard" id="sheetCard"></div></div>
 
 <script src="cloud.js?v=897cd30c56"></script>
-<script src="game.js?v=98bb6524b3"></script>
+<script src="game.js?v=4035baf5e7"></script>
 <script src="web.js?v=970a168f9c"></script>
 
 </body></html>
