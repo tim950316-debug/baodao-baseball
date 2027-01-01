@@ -1,5 +1,5 @@
 /* 離線快取：網頁先抓最新的，網路不通才用存下來的；其他檔案檔名帶版本，存過就直接用。 */
-const V='232572113b',SHELL='bd-shell-'+V,ASSET='bd-asset-6e20e273f3',CORE=["./", "fonts/fonts.css?v=243ee29d28", "cloud.js?v=897cd30c56", "game.js?v=4afe9b8a0f", "web.js?v=970a168f9c", "manifest.webmanifest", "vendor/three/three.module.min.js", "vendor/three/loaders/GLTFLoader.js", "vendor/three/utils/SkeletonUtils.js", "vendor/three/utils/BufferGeometryUtils.js"];
+const V='6919cd27ef',SHELL='bd-shell-'+V,ASSET='bd-asset-6e20e273f3',CORE=["./", "fonts/fonts.css?v=243ee29d28", "cloud.js?v=897cd30c56", "game.js?v=14fd4d88c2", "web.js?v=970a168f9c", "manifest.webmanifest", "vendor/three/three.module.min.js", "vendor/three/loaders/GLTFLoader.js", "vendor/three/utils/SkeletonUtils.js", "vendor/three/utils/BufferGeometryUtils.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(L=>Promise.all(L.filter(k=>k.startsWith('bd-')&&k!==SHELL&&k!==ASSET).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const net=(r,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Error('timeout')),ms);fetch(r).then(x=>{clearTimeout(t);res(x)},x=>{clearTimeout(t);rej(x)})});
