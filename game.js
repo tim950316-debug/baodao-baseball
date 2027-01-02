@@ -1257,6 +1257,8 @@ function hbAfter(ai,hi,res,kind){const T=[F.teams[ai],F.teams[hi]],mine=ai===F.m
   g.t=out.join('、');news(`💥 ${D.a} 對 ${O.a} ${g.i} 局爆發衝突：${g.b} 被砸後衝向投手丘，板凳清空！${out.length?'退場：'+g.t:'沒有人被驅逐'}`)})}
 let PKF=1;/* 這場球場的全壘打係數 */
 /* ===== 聯盟平衡：打者和投手都跟「現在聯盟的平均」比。整個聯盟變強時，打擊率、防禦率不會越來越誇張；差距太大的部分也會收斂一點 ===== */
+/* 守備也要跟聯盟平均比：全聯盟守備一起變好時，安打才不會越來越少。LGD＝各聯盟開局時的平均守備。聯盟平均用中位數，一隊特別強也不會拉歪 */
+const LGD={CPBL:63,MLB:74.9,NPB:70.7,KBO:64.6},dfN=(d,N)=>{const b=N&&N.df!=null&&LGD[F&&F.w&&F.w.k||'CPBL'];return((b?b+lgSq(d-N.df):d)-60)/500};
 const LGA={con:60.5,pow:58,eye:60,st:66,ct:61.5,hr:.075},HRX={a:.7,cap:.38,m:.022};let NORM=null;const LGCH={k:'',v:null};
 /* ===== 對左投、對右投的能力分開算：巧打、力量各有兩個數字（選球不分）。p.con、p.pow 是整體值，訓練和成長改的是整體值，左右兩邊一起動。
    差距大小每個人不同、一輩子不變，而且巧打和力量分開決定；左打平均差比較多，少數人會反過來（打同邊投手反而比較好） ===== */
@@ -1275,7 +1277,7 @@ const wSq=(d,k)=>F.w&&LC().sq?lgSq(d*LC().sq[k]):lgSq(d);
 const lgHk=pw=>Math.pow(clamp((99-LGA.pow)/Math.max(8,99-pw),1,4),HRX.a),hrPw=(pw,N)=>{const d=pw-N.pow,hk=N.hk||1;return LGA.pow+(d>0?(q=>q<=12?q:12+(q-12)*(hk>1?.8:.6))(F.w&&LC().sq?d*LC().sq.p*hk:d*hk):wSq(d,'p'))};
 const lgSq=d=>Math.abs(d)<=12?d:Math.sign(d)*(12+(Math.abs(d)-12)*.6);
 function lgMean(){const B=[0,0,0,0],P=[0,0,0];F.teams.slice(0,LN()).forEach(t=>{lineupOf(t).forEach(p=>{if(!p)return;B[0]++;B[1]+=p.con;B[2]+=p.pow;B[3]+=p.eye});const A=t.roster.filter(p=>isP(p)&&lv1(p)).sort((a,b)=>ovr(b)-ovr(a)),add=(p,w)=>{P[0]+=w;P[1]+=(p.stuff+(p.vel-146)*.8)*w;P[2]+=p.ctrl*w};A.filter(p=>p.role==='SP').slice(0,5).forEach(p=>add(p,2.2));A.filter(p=>p.role!=='SP').slice(0,7).forEach(p=>add(p,.7))});
- if(!(B[0]>30&&P[0]>30))return null;const o={con:B[1]/B[0],pow:B[2]/B[0],eye:B[3]/B[0],st:P[1]/P[0],ct:P[2]/P[0]};o.hk=lgHk(o.pow);let h=0,n=0;F.teams.slice(0,LN()).forEach(t=>lineupOf(t).forEach(p=>{if(p){n++;h+=hrShare(hrPw(p.pow,o))}}));o.hr=clamp((LGA.hr+HRX.m*clamp((o.hk-1)/1.2,0,1))/Math.max(.02,h/n),.6,2.6)*(F.w&&LC().sq?LC().sq.h:1);return o}
+ if(!(B[0]>30&&P[0]>30))return null;const o={con:B[1]/B[0],pow:B[2]/B[0],eye:B[3]/B[0],st:P[1]/P[0],ct:P[2]/P[0]};o.hk=lgHk(o.pow);{const D=[];F.teams.slice(0,LN()).forEach(t=>{try{const g=gameLineup(t,'R');if(g.L.length>=8)D.push(defOf(g.L,g.pos)+coDefT(t.i))}catch(e){}});D.sort((a,b)=>a-b);if(D.length)o.df=(D[D.length-1>>1]+D[D.length>>1])/2}let h=0,n=0;F.teams.slice(0,LN()).forEach(t=>lineupOf(t).forEach(p=>{if(p){n++;h+=hrShare(hrPw(p.pow,o))}}));o.hr=clamp((LGA.hr+HRX.m*clamp((o.hk-1)/1.2,0,1))/Math.max(.02,h/n),.6,2.6)*(F.w&&LC().sq?LC().sq.h:1);return o}
 function lgN(){const k=F.id+'|'+F.year+'|'+F.phase+Math.floor((F.day||0)/12)+F.teams[0].roster.length;if(LGCH.k!==k||LGCH.F!==F){LGCH.k=k;LGCH.F=F;LGCH.v=lgMean()}return LGCH.v}
 /* 電腦排打線會挑有利的一邊，整個聯盟的打擊會被墊高一點，這裡扣回來 */
 const PLB=[0,0,0];
@@ -1287,7 +1289,7 @@ function simPA(b,p,fat,dm,pl){let st=p.stuff+(p.vel-146)*.8+fmOf(p)*.6,ct=p.ctrl
 function simGame(ai,hi,noTie){if(F.w&&F.w.k==='MLB')noTie=true;NORM=ai<LN()&&hi<LN()&&(F.phase==='season'||F.phase==='po')?lgN():F.w?wNorm():null;const PK2=typeof parkOf==='function'?[0,1].map(l=>parkSd(PARKS[parkOf(F.teams[hi])],l)):[1,1];PKF=1;
  const T=[F.teams[ai],F.teams[hi]],GL=T.map((t,s)=>gameLineup(t,spHand(T[1-s]))),L=GL.map(g=>g.L);
  const S=T.map(t=>{const sp=todaySP(t),u={p:sp,outs:0,er:0,h:0,bb:0,k:0,start:1,pc:0,el:0};return{list:ASGM?t.roster.filter(p=>isP(p)&&p!==sp):bullpen(t,sp),used:[u],cur:u,pc:0,ids:new Set([sp.id]),pw:t.pw,pg:t.pg}});
- const VSM=!ASGM&&ai<LN()&&hi<LN()&&(mineT(ai)||mineT(hi))?{}:null;const DM=GL.map((g,s)=>(defOf(g.L,g.pos)+coDefT(T[s].i)-60)/500),box=L.map((l,s)=>l.map(p=>({p,e:batAdj(p),pos:PN[GL[s].pos[p.id]]||p.pos,pa:0,ab:0,h:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0,sb:0,cs:0})));
+ const VSM=!ASGM&&ai<LN()&&hi<LN()&&(mineT(ai)||mineT(hi))?{}:null;const DM=GL.map((g,s)=>dfN(defOf(g.L,g.pos)+coDefT(T[s].i),NORM)),box=L.map((l,s)=>l.map(p=>({p,e:batAdj(p),pos:PN[GL[s].pos[p.id]]||p.pos,pa:0,ab:0,h:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0,sb:0,cs:0})));
  const CD=GL.map(g=>{const c=g.L.find(p=>g.pos[p.id]==='C');return c?effDef(c,'C'):55});
  const runs=[0,0],idx=[0,0],line=[[],[]],maxI=noTie?20:12,ev=[],HBN=[0,0],FG=[],PO=F.phase==='po',TB=OPT.tb&&!PO&&!ASGM&&!NTS,RV=ai<LN()&&hi<LN()&&isRv(ai,hi);
  const LK=ASGM?[0,0]:T.map(lkK);box.forEach((s,i)=>s.forEach(x=>{x.e.con+=LK[i];x.e.pow+=LK[i]*.5;if(traitOf(x.p)==='aggr'){x.e.con+=3;x.e.eye-=9}}));
@@ -1296,7 +1298,7 @@ function simGame(ai,hi,noTie){if(F.w&&F.w.k==='MLB')noTie=true;NORM=ai<LN()&&hi<
   keep=(s,x)=>S[s].used.some(u=>u.p.tw&&u.p.tw===x.p.id),star=(s,x)=>x.p.id===CID||T[s].st&&T[s].st.has(x.p.id),hOf=s=>lhOf(S[s].cur.p,'t')?'L':'R',
   fit=(s,o,p)=>{const P=GL[s].pos,c=P[o.p.id];if(c==='DH'||canPlay(p,c))return{c};const q=ORD[s].find(x=>x!==o&&!keep(s,x)&&canPlay(x.p,c)&&P[x.p.id]!==c&&(P[x.p.id]==='DH'||canPlay(p,P[x.p.id])));return q?{c:P[q.p.id],q,qc:c}:null},
   sub=(s,i,p,k,inn,F1)=>{const o=ORD[s][i],P=GL[s].pos,n={p,e:batAdj(p),pos:k,su:1,pa:0,ab:0,h:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0,sb:0,cs:0};if(traitOf(p)==='aggr'){n.e.con+=3;n.e.eye-=9}delete P[o.p.id];/* 雙刀流被換下去就不能再上來投球 */if(o.p.twp)S[s].ids.add(o.p.twp.id);if(F1.q)P[F1.q.p.id]=F1.qc;P[p.id]=F1.c;ORD[s][i]=n;box[s].splice(box[s].indexOf(o)+1,0,n);BN[s]=BN[s].filter(x=>x!==p);SN[s][k]=(SN[s][k]||0)+1;
-   const Q=ORD[s].map(x=>x.p),c=Q.find(x=>P[x.id]==='C');DM[s]=(defOf(Q,P)+coDefT(T[s].i)-60)/500;CD[s]=c?effDef(c,'C'):55;SUB.push({s,i:inn,k,a:p.name,b:o.p.name});return n},
+   const Q=ORD[s].map(x=>x.p),c=Q.find(x=>P[x.id]==='C');DM[s]=dfN(defOf(Q,P)+coDefT(T[s].i),NORM);CD[s]=c?effDef(c,'C'):55;SUB.push({s,i:inn,k,a:p.name,b:o.p.name});return n},
   phTry=(s,i,inn,lead)=>{const o=ORD[s][i];if(o.su||keep(s,o)||star(s,o)||!BN[s].length)return;const un=p=>T[s].pw&&T[s].pw.has(p.id)?1:0;
    if(Math.abs(lead)>=(NTS?6:7)){if(!NTS&&inn<8||(SN[s].代打||0)>=(NTS?5:3)||Math.random()<(NTS?.35:.5))return;if(!NTS&&ORD[s].filter(x=>ovr(x.p)>ovr(o.p)).length<4)return;for(const p of BN[s].slice().sort((a,b)=>un(b)-un(a)||ovr(b)-ovr(a))){const f=fit(s,o,p);if(f){sub(s,i,p,'代打',inn,f);return}}return}
    if(lead>1||lead<-4||(SN[s].代打||0)>=3)return;const top=!NTS&&ORD[s].filter(x=>ovr(x.p)>ovr(o.p)).length<4,H=hOf(1-s),bh=p=>bv(batAdj(p))+plV(p,H),ov=bv(o.e)+plV(o.p,H);for(const p of BN[s].slice().sort((a,b)=>bh(b)-bh(a))){if(bh(p)-ov<(un(p)&&T[s].pg?-2:top?9:4))continue;const f=fit(s,o,p);if(f){sub(s,i,p,'代打',inn,f);return}}},
@@ -3980,7 +3982,7 @@ function keyWant(){if(G.wEnd)return false;if(G.fr.me){const id=G.fr.me,me=G.team
 function plL(b){if(!b||G&&G.prac)return[0,0,0];const p=b.ref||{name:b.name},P=pt();return plD(p,P&&P.lh?'L':'R',(b.lh!=null?b.lh:lhOf(p,'b'))?'L':'R')}
 /* 比賽畫面顯示用：打者對場上投手的巧打、力量 */
 const conN=b=>Math.max(1,Math.round(b.con)+plL(b)[0]),powN=b=>Math.max(1,Math.round(b.pow)+plL(b)[1]),ptH=()=>{const P=pt();return P&&P.lh?'左':'右'};
-function autoPA(){const b=bt(),P=pt(),D=fteam(),fat=clamp(1-P.sta/Math.max(1,P.max),0,1),hb=Math.random()<hbP(P.ctrl-fat*10),e=hb?'BB':(NORM=G.fr&&/season|po/.test(G.fr.kind||'')&&F&&F.teams?lgN():null,simPA)({con:b.con,pow:b.pow,eye:b.eye},{vel:P.vel,ctrl:P.ctrl,stuff:P.stuff,fm:0},fat*.7,((D.def||60)-60)/500,plL(b)),pre=G.bases.slice(),o=runEvent(G,e);
+function autoPA(){const b=bt(),P=pt(),D=fteam(),fat=clamp(1-P.sta/Math.max(1,P.max),0,1),hb=Math.random()<hbP(P.ctrl-fat*10),e=hb?'BB':(NORM=G.fr&&/season|po/.test(G.fr.kind||'')&&F&&F.teams?lgN():null,simPA)({con:b.con,pow:b.pow,eye:b.eye},{vel:P.vel,ctrl:P.ctrl,stuff:P.stuff,fm:0},fat*.7,dfN(D.def||60,NORM),plL(b)),pre=G.bases.slice(),o=runEvent(G,e);
  G.auto=1;P.pc+=4;P.sta-=3.6;inc(P,'outs',o.outs);if(hb){inc(b,'hbp');o.txt='觸身球'}else if(e==='BB'){inc(b,'bb');inc(P,'bb')}else if(!o.sf)inc(b,'ab');if(e==='K'){inc(b,'k');inc(P,'k')}
  if(o.hit){inc(b,'h');inc(P,'h');G.hits[G.half]++;if(e==='2B')inc(b,'d2');if(e==='3B')inc(b,'d3');if(e==='HR'){inc(b,'hr');inc(P,'hr')}}
  const at={'1B':0,BB:0,'2B':1,'3B':2}[e];G.rsp=G.bases.map((on,i)=>on?(i===at?rWho(b.spd||55,G.bi[G.half]):(G.rsp&&G.rsp[i])||avgSpd()):null);
