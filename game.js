@@ -3119,8 +3119,8 @@ for(const e of['pointerdown','touchend','keydown'])addEventListener(e,()=>{if(au
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else AC.resume().catch(()=>{})});
 /* 聲音檔：au/ 裡一包一包的 MP3，idx.json 記每一句在哪裡；抓不到就用原本的合成音效 */
 const AUD={idx:null,pk:{},buf:new Map(),p:null,last:{}};
-function auLoad(){return AUD.p||(AUD.p=(async()=>{const r=await fetch('au/idx-b.json',{cache:'no-cache'});if(!r.ok)throw Error('idx '+r.status);AUD.idx=await r.json();await auPack('crowd');auPack('cast').then(()=>auPack('cast2')).catch(()=>{});return true})().catch(e=>{console.info('聲音檔沒有載入',e&&e.message);AUD.idx=null;setTimeout(()=>{AUD.p=null},20000);return false}))}
-function auPack(n){return AUD.pk[n]||(AUD.pk[n]=fetch(`au/${/^(cast2?|np|nx|ns|g_.+)$/.test(n)?n+'-b':n}.mp3`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(n+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete AUD.pk[n];throw e}))}
+function auLoad(){return AUD.p||(AUD.p=(async()=>{const r=await fetch('au/idx-c.json',{cache:'no-cache'});if(!r.ok)throw Error('idx '+r.status);AUD.idx=await r.json();await auPack('crowd');auPack('cast').then(()=>auPack('cast2')).catch(()=>{});return true})().catch(e=>{console.info('聲音檔沒有載入',e&&e.message);AUD.idx=null;setTimeout(()=>{AUD.p=null},20000);return false}))}
+function auPack(n){return AUD.pk[n]||(AUD.pk[n]=fetch(`au/${/^(s_.+|crowd)$/.test(n)?n+'-c':n+'-b'}.mp3`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(n+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete AUD.pk[n];throw e}))}
 const auHas=(p,k)=>!!(AUD.idx&&AUD.idx[p]&&AUD.idx[p][k]);
 const auDC={},auD1=(c,s)=>new Promise((y,n)=>{const q=c.decodeAudioData(s,y,n);if(q&&q.catch)q.catch(n)});
 function auDec(s,r){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(auDC.no||!O)return auD1(AC,s);const k=s.slice(0);try{const c=auDC[r]||(auDC[r]=new O(1,1,r));return auD1(c,s).catch(()=>{auDC.no=1;return auD1(AC,k)})}catch(e){auDC.no=1;return auD1(AC,k)}}
@@ -3128,7 +3128,7 @@ function auDec(s,r){const O=window.OfflineAudioContext||window.webkitOfflineAudi
 function auClip(p,k){const id=p+'/'+k;let c=AUD.buf.get(id);if(c){if(p!=='crowd'){AUD.buf.delete(id);AUD.buf.set(id,c)}return c}
  if(!auHas(p,k))return Promise.resolve(null);
  c=auPack(p).then(b=>{const[o,l]=AUD.idx[p][k],s=b.slice(o,o+l);return auDec(s,/^s_/.test(p)?32000:24000)}).then(b=>{const d=b.getChannelData(0),n=d.length;let i=0,j=n-1;const th=p==='crowd'?.0004:.0025;while(i<n&&Math.abs(d[i])<th)i++;while(j>i&&Math.abs(d[j])<th)j--;return{b,s:Math.max(0,i/b.sampleRate-.004),d:Math.max(.05,(j-i)/b.sampleRate+.012)}}).catch(e=>{AUD.buf.delete(id);return null});
- AUD.buf.set(id,c);if(/^s_/.test(p)){const L=[...AUD.buf.keys()].filter(q=>/^s_/.test(q));if(L.length>5)AUD.buf.delete(L[0])}if(AUD.buf.size>150)for(const q of AUD.buf.keys())if(!q.startsWith('crowd')){AUD.buf.delete(q);break}return c}
+ AUD.buf.set(id,c);if(/^s_/.test(p)){const L=[...AUD.buf.keys()].filter(q=>/^s_/.test(q));if(L.length>3)AUD.buf.delete(L[0])}if(AUD.buf.size>150)for(const q of AUD.buf.keys())if(!q.startsWith('crowd')){AUD.buf.delete(q);break}return c}
 function auPlay(c,bus,at,vol,rate){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=c.b;if(rate)s.playbackRate.value=rate;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(bus);s.start(at||0,c.s,c.d);return{s,g}}
 /* 球迷反應。away=1：左外野的客隊球迷 */
 function auShot(k,vol,away){if(!auInit()||!auHas('crowd',k))return false;auClip('crowd',k).then(c=>{if(c&&AC.state==='running')auPlay(c,away?AUB.aC:AUB.dC,0,vol==null?1:vol,.97+Math.random()*.06)});CR.last=performance.now();return true}
@@ -3137,12 +3137,22 @@ const CR={last:0,song:null,nx:0,nm:null,nmk:'',lv:-1,amb:null,t:0};
 function crowdReact(good,k){if(!G)return;const away=.35+.65*(typeof awayHot==='function'?awayHot():.4),sm=G.fr&&G.fr.kind==='farm'?.4:1;
  if(good){auShot(k>=3?'roar':'hit',(k===1?.45:k===2?.85:1)*sm);if(k===1)auShot('clap',.5*sm)}else{if(k>1)auShot('aww',(k===3?.9:.6)*sm);auShot(k>=3?'roar':'hit',(k===1?.4:.9)*away*sm,1)}}
 /* 全場喊球員名字：拿唱名的聲音疊成二十幾個人一起喊 */
-async function crowdName(n){if(CR.nmk===n)return CR.nm;CR.nmk=n;CR.nm=null;const L=castName(n);if(!L)return null;const C=await Promise.all(L.map(x=>auClip(x[0],x[1])));if(C.some(c=>!c)||CR.nmk!==n)return null;
+async function crowdName(n){if(CR.nmk===n)return CR.nm;CR.nmk=n;CR.nm=null;const L=castName(n);if(!L)return null;const C=await Promise.all(L.map(x=>auClip(x[0],x[1]))),ah=await auClip('crowd','ah');if(C.some(c=>!c)||CR.nmk!==n)return null;
  const sr=C[0].b.sampleRate,P=[];C.forEach(c=>{const a=Math.floor(c.s*sr);P.push(c.b.getChannelData(0).subarray(a,a+Math.floor(c.d*sr)))});let m=0;P.forEach(p=>m+=p.length);const x=new Float32Array(m);let o=0;P.forEach(p=>{x.set(p,o);o+=p.length});
+ const vo=ah?await crowdVoc(x,ah.b.getChannelData(0),sr,()=>CR.nmk===n):null;if(CR.nmk!==n)return null;
  const N=Math.floor(m*1.35+sr*.7),b=AC.createBuffer(1,N,sr),y=b.getChannelData(0);
- for(let v=0;v<25;v++){/* 前三個是領喊：不延遲、不悶，字才清楚 */const ld=v<3,r=ld?[1,1.05,1.32][v]:(v%3===0?1.36:1.03)*(1+(Math.random()-.5)*.14),q=ld?[3.4,2.6,1.8][v]:.2+Math.random()*.55,a=ld?0:Math.floor(Math.random()*.03*sr);let lp=0;const f=ld?1:.4+Math.random()*.5;for(let i=0;;i++){const u=i*r,k=u|0;if(k>=m-1||a+i>=N)break;const s=x[k]+(x[k+1]-x[k])*(u-k);lp+=(s-lp)*f;y[a+i]+=lp*q}/* 分幾次做，換打者時畫面才不會頓一下 */if(v%5===4){await new Promise(r=>setTimeout(r,0));if(CR.nmk!==n)return null}}
+ if(vo){let e=0,f=0;for(let i=0;i<m;i++)e+=x[i]*x[i];for(let i=0;i<vo.length;i++)f+=vo[i]*vo[i];const g=Math.sqrt(e/(f+1e-9))*9;for(const[d,q]of[[0,1],[.017,.6],[.034,.4]]){const a=Math.floor(d*sr);for(let i=0;i<vo.length&&a+i<N;i++)y[a+i]+=vo[i]*g*q}}
+ for(let v=0;v<(vo?11:25);v++){/* 前三個是領喊：不延遲、不悶，字才清楚 */const ld=v<3,r=ld?[1,1.05,1.32][v]:(v%3===0?1.36:1.03)*(1+(Math.random()-.5)*.14),q=ld?[3.4,2.6,1.8][v]:.2+Math.random()*.55,a=ld?0:Math.floor(Math.random()*.03*sr);let lp=0;const f=ld?1:.4+Math.random()*.5;for(let i=0;;i++){const u=i*r,k=u|0;if(k>=m-1||a+i>=N)break;const s=x[k]+(x[k+1]-x[k])*(u-k);lp+=(s-lp)*f;y[a+i]+=lp*q}/* 分幾次做，換打者時畫面才不會頓一下 */if(v%5===4){await new Promise(r=>setTimeout(r,0));if(CR.nmk!==n)return null}}
  for(const[d,g]of[[.09,.17],[.16,.1]]){const e=Math.floor(d*sr);for(let i=N-1;i>=e;i--)y[i]+=y[i-e]*g}
  let mx=0;for(let i=0;i<N;i++)mx=Math.max(mx,Math.abs(y[i]));for(let i=0;i<N;i++)y[i]=Math.tanh(y[i]/mx*1.5)*.85;return CR.nm={b,s:0,d:N/sr}}
+/* 把「很多人一起喊啊」的聲音，用主播唸名字的嘴形去捏：聽起來就是一大群不同的人在喊這個名字 */
+async function crowdVoc(x,c,sr,ok){const m=x.length+Math.floor(sr*.06),o=new Float32Array(m),K=22,lo=170,r=Math.pow(9000/lo,1/(K-1)),Q=.8/(Math.sqrt(r)-1/Math.sqrt(r)),s=1-Math.exp(-1/(sr*.007));
+ for(let b=0;b<K;b++){const f=lo*Math.pow(r,b);if(f>sr*.46)break;const w=2*Math.PI*f/sr,a=Math.sin(w)/(2*Q),g=a/(1+a),p=-2*Math.cos(w)/(1+a),q=(1-a)/(1+a),hi=f>=4200;let x1=0,x2=0,u1=0,u2=0,v1=0,v2=0,c1=0,c2=0,d1=0,d2=0,e1=0,e2=0,em=0,ec=0;
+  for(let i=0;i<m;i++){const X=i<x.length?x[i]:0,u=g*(X-x2)-p*u1-q*u2;const v=g*(u-u2)-p*v1-q*v2;x2=x1;x1=X;u2=u1;u1=u;v2=v1;v1=v;
+   const k=c[i%c.length],Y=hi?k*.5+(Math.random()-.5)*.3:k,d=g*(Y-c2)-p*d1-q*d2;const e=g*(d-d2)-p*e1-q*e2;c2=c1;c1=Y;d2=d1;d1=d;e2=e1;e1=e;
+   em+=(Math.abs(v)-em)*s;ec+=(Math.abs(e)-ec)*s;o[i]+=e*em/(ec+1e-4)}
+  if(b%6===5){await new Promise(z=>setTimeout(z,0));if(!ok())return null}}
+ return o}
 /* 每首歌的速度。m1～m12 是打席歌（每一棒不同首）、ms 得點圈、mr 落後要逆轉、ml 幸運七局、mk 兩好球喊三振 */
 const SONGB={m1:128,m2:164,m3:116,m4:140,m5:96,m6:122,m7:150,m8:172,m9:108,m10:132,m11:86,m12:126,ms1:132,ms2:156,mr1:150,mr2:128,ml1:124,mk1:126},songClip=k=>k[0]==='u'?uClip(k.slice(2)):auClip('s_'+k,k),songNo=()=>+(sgOf(bt(),G.teams[G.half]).k.slice(1))||1;
 /* ===== 每位球員的專屬應援曲：沒指定的照名字固定一首，同隊先發盡量不重複；p.sg 是自己指定的 ===== */
