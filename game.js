@@ -3108,7 +3108,7 @@ try{Object.assign(AUV,JSON.parse(localStorage.getItem('bdVol')||'{}'))}catch(e){
 const AUB={},auG=k=>Math.pow(clamp((AUV[k]==null?80:AUV[k])/100,0,1),1.6);
 function auInit(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running'&&!document.hidden)AC.resume().catch(()=>{})}catch(e){return null}
  if(!AUB.all){const g=(v,to)=>{const n=AC.createGain();n.gain.value=v;n.connect(to);return n},cp=AC.createDynamicsCompressor();cp.threshold.value=-9;cp.knee.value=8;cp.ratio.value=9;cp.attack.value=.003;cp.release.value=.16;cp.connect(AC.destination);
-  AUB.all=g(auG('all'),cp);for(const k of['crowd','cheer','cast','music','fx'])AUB[k]=g(auG(k),AUB.all);{/* 主播：低頻少一點、咬字的頻段多一點，比背景清楚 */const h=AC.createBiquadFilter(),e=AC.createBiquadFilter(),q=g(1.32,AUB.cast);h.type='highpass';h.frequency.value=110;e.type='peaking';e.frequency.value=3000;e.Q.value=.8;e.gain.value=3;h.connect(e);e.connect(q);AUB.cV=h}
+  AUB.all=g(auG('all'),cp);for(const k of['crowd','cheer','cast','music','fx'])AUB[k]=g(auG(k),AUB.all);{/* 主播：低頻少一點、咬字的頻段多一點，比背景清楚 */const h=AC.createBiquadFilter(),e=AC.createBiquadFilter(),q=g(1.32,AUB.cast);h.type='highpass';h.frequency.value=110;e.type='peaking';e.frequency.value=3000;e.Q.value=.8;e.gain.value=1.5;h.connect(e);e.connect(q);AUB.cV=h;/* 轉播席上主播坐左邊、球評坐右邊 */const sit=v=>{if(!AC.createStereoPanner)return h;const p=AC.createStereoPanner();p.pan.value=v;p.connect(h);return p};AUB.cM=sit(-.12);AUB.cA=sit(.16)}
   /* 主播講話時，球迷和應援自動小聲一點 */AUB.dC=g(1,AUB.crowd);AUB.dS=g(1,AUB.cheer);
   /* 客隊球迷在左外野：偏左、悶一點、小聲一點 */const far=to=>{const f=AC.createBiquadFilter(),q=g(.5,to);f.type='lowpass';f.frequency.value=2400;if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=-.55;f.connect(p);p.connect(q)}else f.connect(q);return f};AUB.aC=far(AUB.dC);AUB.aS=far(AUB.dS)}
  return AC}
@@ -3119,15 +3119,15 @@ for(const e of['pointerdown','touchend','keydown'])addEventListener(e,()=>{if(au
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else AC.resume().catch(()=>{})});
 /* 聲音檔：au/ 裡一包一包的 MP3，idx.json 記每一句在哪裡；抓不到就用原本的合成音效 */
 const AUD={idx:null,pk:{},buf:new Map(),p:null,last:{}};
-function auLoad(){return AUD.p||(AUD.p=(async()=>{const r=await fetch('au/idx.json',{cache:'no-cache'});if(!r.ok)throw Error('idx '+r.status);AUD.idx=await r.json();await auPack('crowd');auPack('cast').then(()=>auPack('cast2')).catch(()=>{});return true})().catch(e=>{console.info('聲音檔沒有載入',e&&e.message);AUD.idx=null;setTimeout(()=>{AUD.p=null},20000);return false}))}
-function auPack(n){return AUD.pk[n]||(AUD.pk[n]=fetch(`au/${n}.mp3`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(n+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete AUD.pk[n];throw e}))}
+function auLoad(){return AUD.p||(AUD.p=(async()=>{const r=await fetch('au/idx-b.json',{cache:'no-cache'});if(!r.ok)throw Error('idx '+r.status);AUD.idx=await r.json();await auPack('crowd');auPack('cast').then(()=>auPack('cast2')).catch(()=>{});return true})().catch(e=>{console.info('聲音檔沒有載入',e&&e.message);AUD.idx=null;setTimeout(()=>{AUD.p=null},20000);return false}))}
+function auPack(n){return AUD.pk[n]||(AUD.pk[n]=fetch(`au/${/^(cast2?|np|nx|ns|g_.+)$/.test(n)?n+'-b':n}.mp3`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(n+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete AUD.pk[n];throw e}))}
 const auHas=(p,k)=>!!(AUD.idx&&AUD.idx[p]&&AUD.idx[p][k]);
 const auDC={},auD1=(c,s)=>new Promise((y,n)=>{const q=c.decodeAudioData(s,y,n);if(q&&q.catch)q.catch(n)});
 function auDec(s,r){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(auDC.no||!O)return auD1(AC,s);const k=s.slice(0);try{const c=auDC[r]||(auDC[r]=new O(1,1,r));return auD1(c,s).catch(()=>{auDC.no=1;return auD1(AC,k)})}catch(e){auDC.no=1;return auD1(AC,k)}}
 /* 解一句：剪掉頭尾的空白，名字接起來才順 */
 function auClip(p,k){const id=p+'/'+k;let c=AUD.buf.get(id);if(c){if(p!=='crowd'){AUD.buf.delete(id);AUD.buf.set(id,c)}return c}
  if(!auHas(p,k))return Promise.resolve(null);
- c=auPack(p).then(b=>{const[o,l]=AUD.idx[p][k],s=b.slice(o,o+l);return auDec(s,/^s_/.test(p)?32000:24000)}).then(b=>{const d=b.getChannelData(0),n=d.length;let i=0,j=n-1;const th=p==='crowd'?.0004:.006;while(i<n&&Math.abs(d[i])<th)i++;while(j>i&&Math.abs(d[j])<th)j--;return{b,s:Math.max(0,i/b.sampleRate-.004),d:Math.max(.05,(j-i)/b.sampleRate+.012)}}).catch(e=>{AUD.buf.delete(id);return null});
+ c=auPack(p).then(b=>{const[o,l]=AUD.idx[p][k],s=b.slice(o,o+l);return auDec(s,/^s_/.test(p)?32000:24000)}).then(b=>{const d=b.getChannelData(0),n=d.length;let i=0,j=n-1;const th=p==='crowd'?.0004:.0025;while(i<n&&Math.abs(d[i])<th)i++;while(j>i&&Math.abs(d[j])<th)j--;return{b,s:Math.max(0,i/b.sampleRate-.004),d:Math.max(.05,(j-i)/b.sampleRate+.012)}}).catch(e=>{AUD.buf.delete(id);return null});
  AUD.buf.set(id,c);if(/^s_/.test(p)){const L=[...AUD.buf.keys()].filter(q=>/^s_/.test(q));if(L.length>5)AUD.buf.delete(L[0])}if(AUD.buf.size>150)for(const q of AUD.buf.keys())if(!q.startsWith('crowd')){AUD.buf.delete(q);break}return c}
 function auPlay(c,bus,at,vol,rate){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=c.b;if(rate)s.playbackRate.value=rate;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(bus);s.start(at||0,c.s,c.d);return{s,g}}
 /* 球迷反應。away=1：左外野的客隊球迷 */
@@ -3180,25 +3180,29 @@ function crowdTick(now){if(now-CR.t<120)return;CR.t=now;if(!AC||AC.state!=='runn
  castTick(now)}
 /* ===== 主播和球評 ===== */
 const CAST={cur:null,q:[],id:0,nodes:[],used:0};
+const CASTLD=/^M_(b\d|bp|lb|p\d|lead|half|newp|mvp|spn)(_|\d|-)/;/* 後面還要接名字的半句話 */
 const castV=(w,k)=>{const n=AUD.idx&&AUD.idx.cv&&AUD.idx.cv[w+'_'+k];if(!n)return null;let i=n>1?rint(n):0;if(n>1&&AUD.last[w+k]===i)i=(i+1)%n;AUD.last[w+k]=i;const id=`${w}_${k}_${i}`;return[auHas('cast',id)?'cast':'cast2',id]};
 /* 名字→聲音：先找整個名字，沒有就用姓＋名接起來，再沒有就回傳 null（改叫棒次） */
 function castName(n){if(!AUD.idx||!n)return null;n=String(n).replace(/[ⅠⅡⅢⅣⅤⅥⅦ\d\s]+$/,'');const h='f'+[...n].map(c=>c.codePointAt(0).toString(16)).join('-');for(const p of['np','nx'])if(auHas(p,h))return[[p,h]];
  const s='s'+n.codePointAt(0).toString(16),g=n.slice(1),py=AUD.idx.py||{};if(n.length!==3||!auHas('ns',s))return null;const k=(AUD.idx.giv||{})[g]||(py[g[0]]&&py[g[1]]?py[g[0]]+'_'+py[g[1]]:'');if(!k)return null;const p='g_'+k.split('_')[0].replace(/\d/g,'');return auHas(p,'g'+k)?[['ns',s],[p,'g'+k]]:null}
 /* items：'M:key'（主播）、'A:key'（球評）、'@名字'、數字＝停頓秒數 */
-function castSay(items,pri,ttl){if(!AUD.idx||!AC||AC.state!=='running'||!AUV.cast||!AUV.all||!G||G.auto)return;const L=[];for(const x of items){if(typeof x==='number'){L.push(x);continue}if(!x)continue;if(x[0]==='@'){const n=castName(x.slice(1));if(n)n.forEach((c,i)=>L.push(Object.assign(c.slice(),{tight:i>0})));continue}const c=castV(x[0],x.slice(2));if(c)L.push(c)}
+function castSay(items,pri,ttl){if(!AUD.idx||!AC||AC.state!=='running'||!AUV.cast||!AUV.all||!G||G.auto)return;const L=[];for(const x of items){if(typeof x==='number'){L.push(x);continue}if(!x)continue;if(x[0]==='@'){const n=castName(x.slice(1));if(n)n.forEach((c,i)=>L.push(Object.assign(c.slice(),{tight:i>0,w:'M',n:1})));continue}const ov=x[0]==='~',y=ov?x.slice(1):x,c=castV(y[0],y.slice(2));if(c)L.push(Object.assign(c,{w:y[0],ov,ld:CASTLD.test(c[1])}))}
  if(!L.some(x=>typeof x!=='number'))return;const j={L,pri:pri||1,x:performance.now()+(ttl||2200)};
  if(CAST.cur){if(j.pri>CAST.cur.pri){castStop();castRun(j)}else{CAST.q.push(j);if(CAST.q.length>5)CAST.q.sort((a,b)=>b.pri-a.pri).length=5}}else castRun(j)}
 function castStop(){CAST.id++;clearTimeout(CAST.h);const t=AC?AC.currentTime:0;CAST.nodes.forEach(n=>{try{n.g.gain.setTargetAtTime(0,t,.025);n.s.stop(t+.14)}catch(e){}});CAST.nodes=[];CAST.cur=null;CAST.q=CAST.q.filter(j=>j.pri>=3)}
-async function castRun(j){const id=++CAST.id;CAST.cur=j;const C=await Promise.all(j.L.map(x=>typeof x==='number'?x:auClip(x[0],x[1])));if(id!==CAST.id)return;let t=AC.currentTime+.03;CAST.nodes=[];
- C.forEach((c,i)=>{if(typeof c==='number'){t+=c;return}if(!c)return;if(CAST.nodes.length)t+=j.L[i].tight?-.012:.07;CAST.nodes.push(auPlay(c,AUB.cV,t));t+=c.d});CAST.h=setTimeout(()=>{if(id!==CAST.id)return;CAST.cur=null;CAST.nodes=[];castNext()},Math.max(30,(t-AC.currentTime)*1000+60))}
+async function castRun(j){const id=++CAST.id;CAST.cur=j;const C=await Promise.all(j.L.map(x=>typeof x==='number'?x:auClip(x[0],x[1])));if(id!==CAST.id)return;const r=Math.random;let t=AC.currentTime+.03,pv=null,pd=0;CAST.nodes=[];
+ /* 像真人講話：換氣的停頓每次不一樣長、換人講話會隔一下、激動時接得快，球評的「哇！」可以疊在主播後面 */
+ C.forEach((c,i)=>{if(typeof c==='number'){t+=c;return}if(!c)return;const L=j.L[i],hot=j.pri>=4,q=L.n||L.tight||pv&&pv.n?1:.985+r()*.035,bus=L.w==='A'?AUB.cA:AUB.cM,d=c.d/q;
+  if(L.ov&&pv){const a=t-Math.min(.32,pd*.35);CAST.nodes.push(auPlay(c,bus,a,.85,q));t=Math.max(t,a+d*.6);return}
+  if(pv)t+=L.tight?-.012:pv.ld?.03+r()*.05:pv.w!==L.w?(hot?.06+r()*.12:.2+r()*.25):hot?.07+r()*.09:.13+r()*.14;CAST.nodes.push(auPlay(c,bus,t,1,q));t+=d;pv=L;pd=d});CAST.h=setTimeout(()=>{if(id!==CAST.id)return;CAST.cur=null;CAST.nodes=[];castNext()},Math.max(30,(t-AC.currentTime)*1000+60))}
 function castNext(){const now=performance.now();CAST.q=CAST.q.filter(j=>j.x>now);if(!CAST.q.length||CAST.cur)return;CAST.q.sort((a,b)=>b.pri-a.pri);castRun(CAST.q.shift())}
 const chance=p=>Math.random()<p;
 function castScore(){const a=G.runs[0],b=G.runs[1];if(a===b)return['M:tie'];const h=Math.max(a,b),l=Math.min(a,b);return h<=13?[`M:s${h}-${l}`]:[]}
 /* 兩隊的名字一次先載好 */
 function castPre(){if(!G||!G.teams)return;auLoad().then(ok=>{if(!ok||!G)return;const S=new Set();G.teams.forEach(t=>t.bat.concat(t.pit).forEach(p=>{const L=castName(p.name);if(L)L.forEach(c=>S.add(c[0]))}));S.forEach(p=>auPack(p).catch(()=>{}))})}
 const CPOS={'捕手':0,'一壘':1,'二壘':2,'三壘':3,'游擊':4,'左外野':5,'中外野':6,'右外野':7,'指定打擊':8,'指定':8};
-function castBatter(){const b=bt(),i=G.bi[G.half],nm=castName(b.name),k=CPOS[b.pos],L=[];if(nm){if(chance(.5))L.push('M:b'+(i+1),k!=null&&chance(.6)?'M:p'+k:null,'@'+b.name);else L.push('M:lead','M:b'+(i+1),'@'+b.name)}else L.push('M:lead','M:b'+(i+1),k!=null?'M:p'+k:null);
- const o=G.bases.map((v,q)=>v?q+1:'').join('');if(o&&chance(.75))L.push(.1,'M:on'+o);L.push(...castStat(b,i));castSay(L,1,3200);G.castA=0}
+function castBatter(){const b=bt(),i=G.bi[G.half],nm=castName(b.name),k=CPOS[b.pos],L=[];const one=(a,...z)=>AUD.idx.cv&&AUD.idx.cv['M_'+a]?['M:'+a]:z;if(nm){if(chance(.55))L.push(...(k!=null&&chance(.6)?one(`bp${i+1}-${k}`,'M:b'+(i+1),'M:p'+k):['M:b'+(i+1)]),'@'+b.name);else L.push(...one('lb'+(i+1),'M:lead','M:b'+(i+1)),'@'+b.name)}else L.push(...one('lb'+(i+1),'M:lead','M:b'+(i+1)),k!=null?'M:p'+k:null);
+ const o=G.bases.map((v,q)=>v?q+1:'').join('');if(o&&chance(.75))L.push(.1,'M:on'+o);{const z=castStat(b,i);L.push(...z);if(z.length&&!z.some(x=>/^A:/.test(x))&&chance(.2))L.push('A:hm')}castSay(L,1,3200);G.castA=0}
 /* 主播講數據：今天幾打數幾安打、上個打席、打擊率、全壘打、連續安打、投手球數…… 一次只講一件 */
 function castStat(b,i){try{czTick()}catch(e){}const r=b.ref,s=r&&r.s,P=pt(),d=1-G.half,L=[],now={ab:b.ab||0,h:b.h||0,hr:b.hr||0,k:b.k||0,bb:(b.bb||0)+(b.hbp||0),x:(b.d2||0)+(b.d3||0)},sn=b._sn;b._sn=now;const S=G.castS=G.castS||{};
  /* 投手的故事優先（同一件事只講一次） */const z=G.cz&&G.cz[d],once=(k,...x)=>{if(S[k])return false;S[k]=1;L.push(...x);return true};
@@ -3215,7 +3219,9 @@ const castVk=()=>{const v=Math.round(G.lastV||0),t=Math.max(147,(G.vTop||0));if(
 
 /* 等投球時沒事，球評聊兩句 */
 function castTick(now){if(!CAST.cur&&CAST.q.length)castNext();if(!G||G.over||G.paused||CAST.cur||G.phase!=='aim'||G.castA||G.mt||now-CAST.used<9000)return;if(!G.castAt||G.castAk!==G.pitches.length+'|'+G.bi[G.half]){G.castAt=now;G.castAk=G.pitches.length+'|'+G.bi[G.half];return}if(now-G.castAt<1500)return;G.castA=1;CAST.used=now;if(!chance(.7))return;
- const P=pt(),d=Math.abs(G.runs[0]-G.runs[1]),L=[],n=G.bases.filter(Boolean).length,w=G.wx||{};if(n===3)L.push('loaded','loaded');else if(G.bases[1]||G.bases[2])L.push('risp','risp');if(P.sta<P.max*.35)L.push('tired');if(G.inn>=6&&d<=1)L.push('close');if(d>=5)L.push('blow');if(G.inn>=7)L.push('late');if(w.k==='rain')L.push('rain');if(w.sp>=9)L.push('wind');if(w.k==='wind')L.push('wind','wind');if(w.k==='dusk')L.push('dusk');L.push('crowd');castSay(['A:'+L[rint(L.length)]],1,1500)}
+ const P=pt(),d=Math.abs(G.runs[0]-G.runs[1]),L=[],n=G.bases.filter(Boolean).length,w=G.wx||{};if(n===3)L.push('loaded','loaded');else if(G.bases[1]||G.bases[2])L.push('risp','risp');if(P.sta<P.max*.35)L.push('tired');if(G.inn>=6&&d<=1)L.push('close');if(d>=5)L.push('blow');if(G.inn>=7)L.push('late');if(w.k==='rain')L.push('rain');if(w.sp>=9)L.push('wind');if(w.k==='wind')L.push('wind','wind');if(w.k==='dusk')L.push('dusk');L.push('crowd');
+ /* 偶爾聊天：主播問、球評答，同一題一場只聊一次 */const Q=G.castQ=G.castQ||[],F0=Array.from({length:10},(_,i)=>i).filter(i=>!Q.includes(i));if(n<2&&d<9&&F0.length>5&&chance(.3)){const q=F0[rint(F0.length)];Q.push(q);castSay(['M:q'+q,'A:q'+q],1,1500);return}
+ castSay([chance(.18)?'M:ask':null,'A:'+L[rint(L.length)]],1,1500)}
 /* 每個判決都從這裡決定：主播喊什麼、球評接什麼、球迷怎麼反應 */
 function castFlash(t,s){if(!G||G.auto||!G.teams||G.scene&&!/總冠軍|衝突/.test(t))return;t=String(t||'').replace(/<[^>]*>/g,'');s=String(s||'').replace(/<[^>]*>/g,'');const T=t.replace(/[！!…。]/g,''),hb=G.half===1,say=castSay,cnt=G.b+G.s&&G.b<4&&G.s<3?`M:c${G.s}${G.b}`:null,R=crowdReact,fp=G.fp;
  const outs=()=>G.outs>0&&G.outs<3?'M:o'+G.outs:null,rm=T.match(/(\d+) ?分/),rn=rm?Math.min(4,+rm[1]):0,after=()=>{if(!rn)return[];const ld=G.ldc;G.ldc='';return['M:r'+rn,ld==='cg'?'M:cg':ld==='eq'?'M:eq':null,.1,...castScore()]};
@@ -3230,18 +3236,18 @@ function castFlash(t,s){if(!G||G.auto||!G.teams||G.scene&&!/總冠軍|衝突/.te
  if(/飛出去了/.test(T)){say(['M:deep','M:hrfly'],4,900);auShot('rise',1);return}
  if(/再見/.test(T)){say([/被/.test(T)||!G.hrT||performance.now()-G.hrT>16000?'M:walk':'M:walkhr','A:win'],6,4000);R(G.runs[1]>G.runs[0],3);return}
  if(/^場內全壘打/.test(T)){say(['M:iphr',...after()],5);R(hb,3);return}
- if(/^全壘打/.test(T)){const now=performance.now();if(!G.hrT||now-G.hrT>16000){G.hrT=now;const n=fp&&fp.runners&&fp.runners.length?fp.runners.length:1+G.bases.filter(Boolean).length;say(['M:hr','M:hr'+clamp(n,1,4),'@'+bt().name,...castHitX(1),(q=>q>=95&&q<=170?'M:ds'+q:null)(Math.round((fp&&fp.B&&fp.B.hrDist||0)*.3048/5)*5),'A:hr'],5);R(hb,3)}else say(['M:r'+(rn||1),.1,...castScore()],3,3500);return}
+ if(/^全壘打/.test(T)){const now=performance.now();if(!G.hrT||now-G.hrT>16000){G.hrT=now;const n=fp&&fp.runners&&fp.runners.length?fp.runners.length:1+G.bases.filter(Boolean).length;say(['M:hr',chance(.65)?'~A:wow':null,'M:hr'+clamp(n,1,4),'@'+bt().name,...castHitX(1),(q=>q>=95&&q<=170?'M:ds'+q:null)(Math.round((fp&&fp.B&&fp.B.hrDist||0)*.3048/5)*5),'A:hr'],5);R(hb,3)}else say(['M:r'+(rn||1),.1,...castScore()],3,3500);return}
  if(/安打/.test(T)){const k=/三壘/.test(T)?'3b':/二壘/.test(T)?'2b':/內野/.test(T)?'1bi':'1b';const hx=castHitX(0);say(['M:'+k,...after(),...hx,!hx[0]&&chance(rn?.7:.5)?'A:'+(k==='1b'||k==='1bi'?'hit':'xbh'):null],4,2500);R(hb,rn||k==='3b'?3:2);return}
  if(/^🎬/.test(T)){say(['M:rp',chance(.8)?(/沒收/.test(T)?'A:rob':'A:gem'):null],3,3000);return}
- if(/沒收全壘打/.test(T)){say(['M:rob','A:rob'],7,3500);R(!hb,3);return}if(/差一點點|來不及跳/.test(T)){say(['M:robn'],6,2500);return}if(/跳起來接到/.test(T)){say(['M:leap',chance(.6)?'A:gem':null],5,2500);R(!hb,3);return}if(/牆邊接殺/.test(T)){say(['M:wallc'],5,2500);R(!hb,2);return}if(/飛奔接殺/.test(T)){say(['M:runc'],5,2500);R(!hb,2);return}if(/飛撲攔下/.test(T)){say(['M:dstop'],5,1500);R(!hb,1);return}if(/飛到牆邊/.test(T)){say(['M:deep'],4,900);auShot('rise',1);return}
- if(/飛撲/.test(T)){say(['M:dive','A:dive'],5,2500);R(!hb,3);return}
+ if(/沒收全壘打/.test(T)){say(['M:rob','~A:wow','A:rob'],7,3500);R(!hb,3);return}if(/差一點點|來不及跳/.test(T)){say(['M:robn','~A:ai'],6,2500);return}if(/跳起來接到/.test(T)){say(['M:leap',chance(.5)?'~A:wow':null,chance(.6)?'A:gem':null],5,2500);R(!hb,3);return}if(/牆邊接殺/.test(T)){say(['M:wallc'],5,2500);R(!hb,2);return}if(/飛奔接殺/.test(T)){say(['M:runc'],5,2500);R(!hb,2);return}if(/飛撲攔下/.test(T)){say(['M:dstop'],5,1500);R(!hb,1);return}if(/飛到牆邊/.test(T)){say(['M:deep'],4,900);auShot('rise',1);return}
+ if(/飛撲/.test(T)){say(['M:dive',chance(.5)?'~A:wow':null,'A:dive'],5,2500);R(!hb,3);return}
  if(/^接殺$/.test(T)){G.ctT=performance.now();say(['M:catch'],4,1200);R(!hb,1);return}
  if(/被接殺|接殺出局/.test(T)){say([performance.now()-(G.ctT||0)>4000?'M:catch':null,outs(),chance(.3)?'A:out':null],2,1500);return}
  let m;if(m=T.match(/^(一壘|二壘|三壘|本壘)(封殺|觸殺)/)){say([`M:${m[2]==='封殺'?'f':'t'}${['一壘','二壘','三壘','本壘'].indexOf(m[1])+1}`],4,1200);G.outT=performance.now();R(!hb,m[1]==='本壘'?3:1);return}
  if(m=T.match(/^(一壘|二壘|三壘|本壘)安全/)){say([m[1]==='本壘'?'M:safe4':'M:safe'],4,1200);R(hb,m[1]==='本壘'?2:1);return}
  if(/三殺/.test(T)){say(['M:tp'],5);R(!hb,3);return}if(/雙殺/.test(T)){say(['M:dp',chance(.6)?'A:dp':null],4,2000);R(!hb,2);return}
  if(/犧牲打/.test(T)){say(['M:sf',...after()],4,2500);R(hb,2);return}if(/犧牲短打/.test(T)){say(['M:sac',outs()],3);R(hb,1);return}
- if(/漏接/.test(T)){say(['M:drop'],4,1200);R(hb,2);return}if(/牽制暴傳/.test(T)){say(['M:pkN'],4);R(hb,2);return}if(/暴傳|失誤/.test(T)&&/暴傳/.test(T)){say(['M:err',chance(.5)?'A:err':null],4,1500);R(hb,2);return}
+ if(/漏接/.test(T)){say(['M:drop',chance(.5)?'~A:ai':null],4,1200);R(hb,2);return}if(/牽制暴傳/.test(T)){say(['M:pkN'],4);R(hb,2);return}if(/暴傳|失誤/.test(T)&&/暴傳/.test(T)){say(['M:err',chance(.35)?'~A:ai':null,chance(.5)?'A:err':null],4,1500);R(hb,2);return}
  if(/^出局/.test(T)){say([outs(),chance(.35)?'A:out':null],2,1500);return}if(/野手選擇/.test(T)){say(['M:fc',outs(),...after()],2,2000);return}if(/安全上壘|打者上一壘/.test(T)){say([...after()],2,2000);return}
  if(/三出局/.test(T)){say(['M:o3',G.inn>1||G.runs[0]+G.runs[1]?.1:null,...(G.runs[0]+G.runs[1]?castScore():[]),/幸運七局/.test(s)?'M:l7':null].filter(x=>x!=null),2,3500);R(G.half===1,1);return}
  if(m=T.match(/^(\d+) 局(上|下)$/)){if(+m[1]<=12)say(['M:half',`M:i${m[1]}${m[2]==='下'?1:0}`],2,2500);return}
@@ -3258,7 +3264,7 @@ function castLine(ti){if(CAST.cur)castStop();CAST.q=[];const T=G.teams[ti];castS
 /* 音量面板 */
 const sndHTML=()=>`<div class="vol">${Object.keys(AUN).map(k=>`<label class="vr${k==='all'?' m':''}"><span><b>${AUN[k][0]}</b><small>${AUN[k][1]}</small></span><input type="range" min="0" max="100" step="5" value="${AUV[k]}" data-vol="${k}" style="--v:${AUV[k]}%" aria-label="${AUN[k][0]}"><output>${AUV[k]||'關'}</output></label>`).join('')}</div><p class="tip">放開滑桿會播一小段試聽。沒有聲音的話，先看 iPhone 是不是開了靜音模式。</p>`;
 function sndOpen(){auInit();auLoad();sheet(`<h2>🔊 聲音</h2><p class="sub">每一種聲音都可以單獨調，拉到最左邊就是關掉。</p>${sndHTML()}<button class="btn" style="width:100%" data-act="sgOpen">📣 應援曲和口號</button>${uHTML()}<button class="go" data-act="close">完成</button>`)}
-async function sndTry(k){if(!auInit())return;await auLoad();if(!AUV[k])return;const now=performance.now();if(k==='crowd')auPlay(await auClip('crowd','hit')||{},AUB.crowd,0,1);else if(k==='cheer'){const c=await songClip(uPick()||'m'+(1+rint(12)));if(c){const p=auPlay(c,AUB.cheer,0,1);p.g.gain.setTargetAtTime(0,AC.currentTime+5,.15);p.s.stop(AC.currentTime+6)}}else if(k==='cast'||k==='all'){const c=await auClip('cast',['M_2b_1','A_crowd_0','M_dp_1','M_1b_2'][rint(4)]);if(c){sndTry.n&&sndTry.n.s.stop();sndTry.n=auPlay(c,AUB.cV,0,1)}}else if(k==='music')walkMusic({name:'試聽'+rint(99)},1);else snd('crack',.9)}
+async function sndTry(k){if(!auInit())return;await auLoad();if(!AUV[k])return;const now=performance.now();if(k==='crowd')auPlay(await auClip('crowd','hit')||{},AUB.crowd,0,1);else if(k==='cheer'){const c=await songClip(uPick()||'m'+(1+rint(12)));if(c){const p=auPlay(c,AUB.cheer,0,1);p.g.gain.setTargetAtTime(0,AC.currentTime+5,.15);p.s.stop(AC.currentTime+6)}}else if(k==='cast'||k==='all'){const w=sndTry.w=sndTry.w==='M'?'A':'M',v=castV(w,w==='M'?['2b','hr','dp','open'][rint(4)]:['crowd','open','q2'][rint(3)]),c=v&&await auClip(v[0],v[1]);if(c){sndTry.n&&sndTry.n.s.stop();sndTry.n=auPlay(c,w==='M'?AUB.cM:AUB.cA,0,1)}}else if(k==='music')walkMusic({name:'試聽'+rint(99)},1);else snd('crack',.9)}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(!k)return;const v=+e.target.value;auSet(k,v);e.target.style.setProperty('--v',v+'%');const o=e.target.nextElementSibling;if(o)o.textContent=v||'關'});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k)sndTry(k).catch(()=>{})});
 /* ===== 自己的應援音樂：從手機挑音檔，截一段存在這支手機的瀏覽器裡（不會上傳） ===== */
